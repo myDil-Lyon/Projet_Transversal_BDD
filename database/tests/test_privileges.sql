@@ -9,6 +9,8 @@ SELECT COUNT(*) AS nb_produits FROM v_catalogue;
 SELECT '[OK attendu] procédure autorisée' AS test;
 CALL mesCommandes(2);
 CALL rechercherProduits('lampe');
+CALL avisProduit(3);
+SELECT nom, note_moyenne, nb_avis FROM v_catalogue WHERE nb_avis > 0;
 
 SELECT '[KO attendu] lecture directe du carnet d''adresses' AS test;
 SELECT * FROM utilisateurs_adresses;
@@ -24,6 +26,15 @@ UPDATE produits SET stock = 9999 WHERE id_produit = 1;
 
 SELECT '[KO attendu] procédure réservée aux admins' AS test;
 CALL ajouterProduit(1, 'Pirate', NULL, 1, 1, NULL, @x);
+
+SELECT '[KO attendu] réapprovisionnement réservé aux admins' AS test;
+CALL reapprovisionnerProduit(1, 1000, 'Pirate');
+
+SELECT '[KO attendu] tableau de bord réservé aux admins' AS test;
+CALL tableauDeBord();
+
+SELECT '[KO attendu] lecture directe des avis (auteurs complets)' AS test;
+SELECT * FROM avis;
 
 SELECT '[OK attendu] injection SQL : 0 ligne, le paramètre est traité comme une simple valeur' AS test;
 CALL obtenirUtilisateurParEmail(''' OR ''1''=''1');

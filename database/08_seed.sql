@@ -1,6 +1,7 @@
 -- =====================================================================
 -- 08 - Jeu de données : 10 catégories, 100 produits, comptes de démo,
 --      quelques commandes passées avec les procédures (=> triggers testés)
+--      et deux avis clients sur une commande livrée
 --
 -- Comptes de démonstration (mot de passe en clair pour les tests) :
 --   admin@boutique.test      / Admin123!
@@ -169,3 +170,12 @@ CALL expedierCommande(@c2, 'Colissimo', '6A12345678901');   -- commande ET livra
 
 CALL passerCommande(2, 2, '[{"id_produit": 11, "quantite": 1}]', @c3);
 CALL annulerCommande(@c3, 2);   -- => le PC est remis en stock par trigger
+
+-- Commande livrée d'Alice : elle peut donc laisser un avis sur ses produits
+CALL passerCommande(2, 1, '[{"id_produit": 3, "quantite": 1}, {"id_produit": 5, "quantite": 1}]', @c4);
+CALL enregistrerPaiement(@c4, 'carte', 'tok_demo_0004', '4242', 'Alice Martin');
+CALL expedierCommande(@c4, 'Chronopost', 'XY987654321FR');
+CALL confirmerLivraison(@c4);
+
+CALL donnerAvis(2, 3, 5, 'Très bonne tablette, écran lumineux et bonne autonomie.');
+CALL donnerAvis(2, 5, 4, 'Protège bien, mais la couleur est un peu plus foncée que sur la photo.');
