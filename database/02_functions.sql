@@ -6,17 +6,44 @@ SET NAMES utf8mb4;
 
 DELIMITER $$
 
--- Montant total d'une commande (demandé par le sujet)
+-- Prix d'un produit à une date donnée, reconstitué depuis l'historique :
+--   * s'il y a eu un changement de prix APRÈS cette date, le prix de l'époque
+--     est l'ancienne valeur du premier de ces changements ;
+--   * sinon, c'est le prix actuel du produit.
+CREATE FUNCTION prixALaDate(p_id_produit INT UNSIGNED, p_date DATETIME(6))
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_prix DECIMAL(10,2) DEFAULT NULL;
+
+  SELECT ancienne_valeur INTO v_prix
+    FROM historique_produits
+   WHERE id_produit = p_id_produit
+     AND type_modification = 'prix'
+     AND date_modification > p_date
+   ORDER BY date_modification, id_historique
+   LIMIT 1;
+
+  IF v_prix IS NULL THEN
+    SELECT prix INTO v_prix FROM produits WHERE id_produit = p_id_produit;
+  END IF;
+
+  RETURN v_prix;
+END$$
+
+-- Montant total d'une commande (demandé par le sujet) :
+-- quantités × prix des produits à la date de la commande
 CREATE FUNCTION totalCommande(p_id_commande INT UNSIGNED)
 RETURNS DECIMAL(10,2)
 READS SQL DATA
 BEGIN
   DECLARE v_total DECIMAL(10,2);
 
-  SELECT COALESCE(SUM(quantite * prix_unitaire), 0)
+  SELECT COALESCE(SUM(d.quantite * prixALaDate(d.id_produit, c.date_commande)), 0)
     INTO v_total
-    FROM details_commandes
-   WHERE id_commande = p_id_commande;
+    FROM details_commandes d
+    JOIN commandes c ON c.id_commande = d.id_commande
+   WHERE d.id_commande = p_id_commande;
 
   RETURN v_total;
 END$$
