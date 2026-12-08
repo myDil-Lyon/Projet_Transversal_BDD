@@ -63,24 +63,23 @@ sequenceDiagram
     N->>C: POST /commande (panier JSON, id_adresse, jeton CSRF)
     C->>C: Vérifie la session (client connecté) et le jeton CSRF
     C->>P: CALL passerCommande(id_session, id_adresse, panier, @id)
-    P->>T: Vérifie panier non vide, client actif, adresse du client
+    P->>T: Vérifie panier non vide, client actif, adresse dans son carnet
     P->>T: START TRANSACTION
     P->>T: INSERT commandes (statut en_attente)
 
     loop Pour chaque article du panier (JSON_TABLE)
         P->>TB: INSERT details_commandes
-        TB->>T: SELECT stock, prix FROM produits ... FOR UPDATE (verrou)
+        TB->>T: SELECT stock, actif FROM produits ... FOR UPDATE (verrou)
         alt Stock insuffisant ou produit inactif
             TB-->>P: SIGNAL 45000 « Stock insuffisant pour le produit n° x »
             P->>T: ROLLBACK (commande, lignes et stocks annulés)
             P-->>C: Erreur renvoyée (RESIGNAL)
             C-->>N: Message d'erreur, panier conservé
         else Stock suffisant
-            TB->>TB: NEW.prix_unitaire = prix du catalogue
-            TB-->>TA: Ligne insérée
+            TB-->>TA: Ligne insérée (quantité seule, le prix reste dans PRODUIT)
             TA->>T: UPDATE produits SET stock = stock - quantité
-            Note over T: trg_produits_after_update :<br>INSERT historique_stock (« Commande n° id »)
-            TA->>T: UPDATE commandes SET montant_total = totalCommande(id)
+            Note over T: trg_produits_after_update :<br>INSERT historique_produits (stock, « Commande n° id »)
+            TA->>T: UPDATE commandes SET montant_total = totalCommande(id)<br>(quantités × prixALaDate)
         end
     end
 
@@ -141,7 +140,7 @@ sequenceDiagram
     else Annulation autorisée
         TBU-->>TAU: Statut mis à jour
         TAU->>T: UPDATE produits + quantités (remise en stock)
-        Note over T: historique_stock : « Annulation commande n° id »
+        Note over T: historique_produits : « Annulation commande n° id »
         TAU->>T: UPDATE paiements SET statut = 'rembourse'
         P-->>C: OK
         C-->>CL: « Commande annulée, remboursement en cours »
@@ -199,4 +198,42 @@ sequenceDiagram
     SH->>SH: Vérifie l'intégrité (gzip -t + « Dump completed »)
     SH->>FS: Supprime les sauvegardes de plus de 7 jours
     end
+```
+
+## 7. L'administrateur expédie puis confirme la livraison
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Administrateur
+    participant C as Admin\CommandeController (PHP)
+    participant P as Procédures expedierCommande<br>et confirmerLivraison
+    participant TBU as Trigger BEFORE UPDATE<br>(commandes)
+    participant T as Tables
+
+    A->>C: POST /admin/commandes/{id}/expedier (transporteur, n° de suivi)
+    C->>P: CALL expedierCommande(id, transporteur, numero_suivi)
+    P->>P: START TRANSACTION
+    P->>TBU: UPDATE commandes SET statut = 'expediee'
+    alt Commande non payée, annulée ou déjà expédiée
+        TBU-->>P: SIGNAL 45000 « Transition de statut interdite »
+        P->>P: ROLLBACK
+        P-->>C: Erreur
+        C-->>A: Message d'erreur
+    else Commande payée
+        TBU-->>P: Transition payee → expediee autorisée
+        P->>T: UPDATE livraisons SET statut = 'expediee', transporteur, numero_suivi
+        P->>P: COMMIT
+        P-->>C: OK
+        C-->>A: Commande et livraison « expédiées »
+    end
+
+    A->>C: POST /admin/commandes/{id}/livree
+    C->>P: CALL confirmerLivraison(id)
+    P->>TBU: UPDATE commandes SET statut = 'livree'
+    TBU-->>P: Transition expediee → livree autorisée
+    P->>T: UPDATE livraisons SET statut = 'livree', date_livraison = NOW()
+    P->>P: COMMIT
+    P-->>C: OK
+    C-->>A: Commande livrée
 ```

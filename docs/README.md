@@ -7,8 +7,8 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 | [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG20), MCD Merise, justification des cardinalités |
 | [02_MLD.md](02_MLD.md) | Passage MCD → MLD, schéma relationnel, clés étrangères et ON DELETE, normalisation |
 | [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Toutes les colonnes, vues, fonctions, procédures, triggers et rôles |
-| [04_UML.md](04_UML.md) | Diagramme de cas d'utilisation, diagramme de classes, diagramme d'états d'une commande |
-| [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Inscription et connexion, commande, paiement, annulation, ajout de produit, export et sauvegarde |
+| [04_UML.md](04_UML.md) | Diagramme de cas d'utilisation complet (27 cas), diagramme de classes, diagramme d'états d'une commande |
+| [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Inscription et connexion, commande, paiement, annulation, ajout de produit, export et sauvegarde, expédition et livraison |
 | [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas, avec MCD, MLD, UML et diagrammes de séquence |
 | [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure, procédure à curseur et trigger : paramètres, retour, erreurs, droits, règles |
 
