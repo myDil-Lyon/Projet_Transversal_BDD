@@ -1,0 +1,6 @@
+# Fins de ligne normalisées (équipe sous Windows, serveur sous Linux)
+* text=auto
+*.sh   text eol=lf
+*.sql  text eol=lf
+Dockerfile text eol=lf
+*.png  binary
