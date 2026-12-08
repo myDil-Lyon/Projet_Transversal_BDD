@@ -1,0 +1,104 @@
+/* Pages du compte client, de la commande et de l'administration.
+   Complète style.css et reprend ses variables. */
+
+/* En-tête : recherche et déconnexion */
+.entete__recherche input { width: 220px; }
+.entete__deconnexion { margin: 0; }
+
+/* Messages */
+.alerte { padding: 10px 14px; margin-bottom: 18px; border-radius: 4px; border: 1px solid; }
+.alerte--succes { color: var(--ok); background: #eef7ee; border-color: #c5e1c6; }
+.alerte--erreur { color: var(--rupture); background: #fdeeee; border-color: #f3c4c4; }
+.alerte--info { color: var(--accent); background: #edf4f6; border-color: #c4dbe1; }
+.aide { color: var(--gris); font-size: .85rem; }
+.encadre { padding: 12px 14px; background: var(--fond-gris); border-radius: 4px; margin: 12px 0; }
+
+/* Cartes et grilles */
+.carte { padding: 18px 20px; border: 1px solid var(--trait); border-radius: 4px; background: #fff; margin-bottom: 18px; }
+.carte h2 { margin-bottom: 10px; }
+.carte > * + * { margin-top: 10px; }
+.carte--etroite { max-width: 460px; }
+.grille-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start; }
+.grille-commande { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
+.section { margin-top: 32px; }
+.section h2 { margin-bottom: 12px; }
+
+/* Formulaires */
+.formulaire { display: flex; flex-direction: column; gap: 12px; }
+.formulaire--ligne { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
+.formulaire--ligne .large { flex: 1; min-width: 200px; }
+.champ { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.choix { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 4px; cursor: pointer; }
+.choix:has(input:checked) { border-color: var(--accent); background: #f3f8f9; }
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"],
+input[type="number"], input[type="date"], textarea {
+  padding: 7px 10px; border: 1px solid var(--trait); border-radius: 4px; font: inherit; background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* Boutons */
+.bouton--secondaire { background: #fff; color: var(--accent); }
+.bouton--secondaire:hover { background: #edf4f6; }
+.bouton--danger { background: var(--rupture); border-color: var(--rupture); }
+.bouton--danger:hover { background: #a01f1f; }
+.outils .bouton.outils__compte { color: #fff; }
+a.bouton { text-decoration: none; }
+.lien-bouton { border: 0; padding: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.entete__nav .lien-bouton { color: var(--texte); text-decoration: none; }
+.entete__nav .lien-bouton:hover { text-decoration: underline; }
+.lien-bouton--danger { color: var(--rupture); }
+.actions-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.actions-ligne form { margin: 0; }
+
+/* Tableaux */
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th, .tableau td { padding: 8px 10px; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
+.tableau thead th { color: var(--gris); font-weight: normal; font-size: .85rem; }
+.tableau tfoot th { border-bottom: 0; }
+.tableau .nombre { text-align: right; white-space: nowrap; }
+.tableau form { margin: 0; }
+.ligne-inactive td { color: #999; }
+
+/* Statuts */
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; background: var(--fond-gris); color: var(--gris); }
+.badge--en_attente { background: #fff4e0; color: var(--faible); }
+.badge--payee { background: #edf4f6; color: var(--accent); }
+.badge--expediee { background: #e8eefc; color: #2c4a9a; }
+.badge--livree { background: #eef7ee; color: var(--ok); }
+.badge--annulee { background: #fdeeee; color: var(--rupture); }
+
+/* Menus des espaces client et administration */
+.sous-menu { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 10px 0; margin: 8px 0 22px; border-bottom: 1px solid var(--trait); }
+.sous-menu a { color: var(--texte); text-decoration: none; }
+.sous-menu a:hover { color: var(--accent); }
+.filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtres a { padding: 3px 10px; border: 1px solid var(--trait); border-radius: 12px; color: var(--texte); text-decoration: none; font-size: .85rem; }
+.filtres a.actif { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+/* Tunnel de commande */
+.etapes { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 20px; color: var(--gris); font-size: .9rem; }
+.etapes li + li::before { content: "›"; margin-right: 8px; }
+.etapes__active { color: var(--texte); font-weight: bold; }
+
+/* Fiche produit et avis */
+.fiche-produit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.fiche-produit > div > * + * { margin-top: 12px; }
+.prix-grand { font-size: 1.6rem; font-weight: bold; }
+.note { color: #c98a00; letter-spacing: 1px; white-space: nowrap; }
+.avis { padding: 12px 0; border-bottom: 1px solid var(--trait); }
+.avis > * + * { margin-top: 4px; }
+
+/* Tableau de bord */
+.indicateurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.indicateur { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--trait); border-radius: 4px; color: var(--texte); text-decoration: none; }
+a.indicateur:hover { border-color: var(--accent); }
+.indicateur span { color: var(--gris); font-size: .85rem; }
+.indicateur strong { font-size: 1.4rem; }
+
+@media (max-width: 760px) {
+  .grille-commande, .fiche-produit { grid-template-columns: 1fr; }
+  .entete__barre { height: auto; flex-wrap: wrap; gap: 10px; padding: 10px 20px; }
+  .entete__nav { flex-wrap: wrap; gap: 12px; }
+  .entete__recherche input { width: 100%; }
+  .tableau { display: block; overflow-x: auto; }
+}
