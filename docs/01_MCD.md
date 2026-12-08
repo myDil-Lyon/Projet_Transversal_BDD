@@ -33,6 +33,10 @@ Les règles de gestion décrivent le fonctionnement de la boutique. Elles justif
 ### Traçabilité et cohérence
 - **RG19**. Chaque modification du **stock** ou du **prix** d'un produit est enregistrée dans un **historique unique** : type de modification, ancienne valeur, nouvelle valeur, motif et date.
 - **RG20**. L'expédition et la livraison mettent à jour **en même temps** le statut de la commande et celui de sa livraison : les deux restent toujours cohérents.
+- **RG21**. Une commande qui reste **en attente de paiement plus de 48 h** est annulée automatiquement, et ses produits sont remis en stock.
+
+### Avis clients
+- **RG22**. Un client peut noter un produit (note de **1 à 5**, commentaire facultatif) **uniquement s'il l'a reçu** (commande livrée). Il donne **au plus un** avis par produit, qu'il peut modifier. Un produit peut recevoir **zéro ou plusieurs** avis.
 
 ## 2. Diagramme
 
@@ -57,6 +61,7 @@ flowchart LR
     REGLER(["RÉGLER"])
     SUIVRE(["SUIVRE"])
     HISTORISER(["HISTORISER"])
+    NOTER(["<b>NOTER</b><br>―――――<br>note<br>commentaire<br>date_avis"])
 
     UTILISATEUR ---|"0,n"| POSSEDER ---|"0,n"| ADRESSE
     UTILISATEUR ---|"0,n"| PASSER ---|"1,1"| COMMANDE
@@ -66,11 +71,12 @@ flowchart LR
     COMMANDE ---|"0,1"| REGLER ---|"1,1"| PAIEMENT
     COMMANDE ---|"1,1"| SUIVRE ---|"1,1"| LIVRAISON
     PRODUIT ---|"0,n"| HISTORISER ---|"1,1"| HISTORIQUE
+    UTILISATEUR ---|"0,n"| NOTER ---|"0,n"| PRODUIT
 
     classDef entite fill:#eef4fb,stroke:#1f4e79,stroke-width:2px,color:#111;
     classDef assoc fill:#fff7e6,stroke:#b45309,stroke-width:1.5px,color:#111;
     class UTILISATEUR,ADRESSE,COMMANDE,PRODUIT,CATEGORIE,PAIEMENT,LIVRAISON,HISTORIQUE entite;
-    class POSSEDER,PASSER,LIVRER,CONTENIR,APPARTENIR,REGLER,SUIVRE,HISTORISER assoc;
+    class POSSEDER,PASSER,LIVRER,CONTENIR,APPARTENIR,REGLER,SUIVRE,HISTORISER,NOTER assoc;
 ```
 
 ## 3. Justification des cardinalités
@@ -85,3 +91,4 @@ flowchart LR
 | RÉGLER | Commande **(0,1)** — Paiement **(1,1)** | Une commande `en_attente` n'est pas encore payée. Un paiement porte sur une seule commande (RG15). |
 | SUIVRE | Commande **(1,1)** — Livraison **(1,1)** | La livraison est créée en même temps que la commande (RG18). On garde deux entités séparées parce qu'elles n'ont pas le même cycle de vie, ni les mêmes acteurs : logisticien d'un côté, client de l'autre. Leurs statuts sont mis à jour ensemble (RG20). |
 | HISTORISER | Produit **(0,n)** — Historique **(1,1)** | Chaque ligne d'historique concerne un seul produit. Une **seule** entité pour le stock et le prix : les deux historiques avaient exactement la même structure (ancienne valeur, nouvelle valeur, date) ; l'attribut `type_modification` les distingue (RG19). |
+| NOTER | Utilisateur **(0,n)** — Produit **(0,n)** | Un client peut n'avoir noté aucun produit, ou plusieurs. Un produit peut n'avoir aucun avis, ou plusieurs (RG22). Association **porteuse de données** : `note`, `commentaire` et `date_avis` dépendent du couple (client, produit). Le couple sert d'identifiant : un seul avis par client et par produit. La condition « produit reçu » ne s'exprime pas par une cardinalité : elle est contrôlée par un trigger. |

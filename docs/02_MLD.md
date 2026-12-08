@@ -6,10 +6,10 @@
 |---|---|
 | Chaque **entité** devient une **table**, et son identifiant devient la **clé primaire**. | Les 8 entités deviennent 8 tables. |
 | Une association **(x,n) — (1,1)** disparaît : la clé primaire du côté **n** est ajoutée comme **clé étrangère** du côté **(1,1)**. | PASSER, ÊTRE LIVRÉE À, APPARTENIR, HISTORISER. |
-| Une association **(x,n) — (x,n)** devient une **table**. Sa clé primaire combine les deux clés étrangères, et elle porte les attributs de l'association. | POSSÉDER devient **utilisateurs_adresses** (`libelle`, `par_defaut`, `date_ajout`). CONTENIR devient **details_commandes** (`quantite`). |
+| Une association **(x,n) — (x,n)** devient une **table**. Sa clé primaire combine les deux clés étrangères, et elle porte les attributs de l'association. | POSSÉDER devient **utilisateurs_adresses** (`libelle`, `par_defaut`, `date_ajout`). CONTENIR devient **details_commandes** (`quantite`). NOTER devient **avis** (`note`, `commentaire`, `date_avis`). |
 | Une association **(0,1) — (1,1)** ou **(1,1) — (1,1)** : la clé étrangère est placée du côté **(1,1)**, avec une contrainte **UNIQUE**. | RÉGLER : `paiements.id_commande UNIQUE`. SUIVRE : `livraisons.id_commande UNIQUE`. |
 
-On obtient **10 tables** : 8 issues des entités et 2 issues des associations n-n.
+On obtient **11 tables** : 8 issues des entités et 3 issues des associations n-n.
 
 ## 2. Schéma relationnel (notation textuelle)
 
@@ -25,6 +25,7 @@ On obtient **10 tables** : 8 issues des entités et 2 issues des associations n-
 - **paiements** (<ins>**id_paiement**</ins>, #id_commande, montant, methode, statut, jeton_paiement, carte_4_derniers, titulaire, date_paiement)
 - **livraisons** (<ins>**id_livraison**</ins>, #id_commande, transporteur, numero_suivi, statut, date_expedition, date_livraison)
 - **historique_produits** (<ins>**id_historique**</ins>, #id_produit, type_modification, ancienne_valeur, nouvelle_valeur, motif, date_modification)
+- **avis** (<ins>**#id_utilisateur, #id_produit**</ins>, note, commentaire, date_avis)
 
 > `adresses` porte une contrainte **UNIQUE (rue, code_postal, ville, pays)** : une adresse n'est enregistrée qu'une fois, puis partagée.
 
@@ -42,6 +43,8 @@ On obtient **10 tables** : 8 issues des entités et 2 issues des associations n-
 | paiements.id_commande | commandes | RESTRICT | Traçabilité comptable. |
 | livraisons.id_commande | commandes | CASCADE | Le suivi suit la commande. |
 | historique_produits.id_produit | produits | CASCADE | Audit lié au produit. |
+| avis.id_utilisateur | utilisateurs | CASCADE | Les avis disparaissent avec le compte. |
+| avis.id_produit | produits | CASCADE | Les avis disparaissent avec le produit. |
 
 ## 3. Diagramme
 
@@ -57,6 +60,8 @@ erDiagram
     COMMANDES ||--o| PAIEMENTS : "réglée par"
     COMMANDES ||--|| LIVRAISONS : "suivie par"
     PRODUITS ||--o{ HISTORIQUE_PRODUITS : "historise"
+    UTILISATEURS ||--o{ AVIS : "donne"
+    PRODUITS ||--o{ AVIS : "reçoit"
 
     UTILISATEURS {
         int id_utilisateur PK
@@ -141,6 +146,13 @@ erDiagram
         varchar motif
         datetime date_modification
     }
+    AVIS {
+        int id_utilisateur PK,FK
+        int id_produit PK,FK
+        tinyint note "CHECK 1 à 5"
+        varchar commentaire
+        datetime date_avis
+    }
 ```
 
 ## 4. Vérification de la normalisation
@@ -148,7 +160,7 @@ erDiagram
 | Forme normale | Vérification |
 |---|---|
 | **1FN** | Tous les attributs sont atomiques. Les lignes d'une commande sont dans `details_commandes`, pas dans une liste stockée dans un seul champ. |
-| **2FN** | Dans les deux tables à clé composée, chaque attribut dépend de **toute** la clé : `quantite` dépend du couple (commande, produit) ; `libelle` et `par_defaut` dépendent du couple (client, adresse). Le prix, qui ne dépend que du produit, a été retiré de `details_commandes` et reste dans `produits`. |
+| **2FN** | Dans les trois tables à clé composée, chaque attribut dépend de **toute** la clé : `quantite` dépend du couple (commande, produit) ; `libelle` et `par_defaut` dépendent du couple (client, adresse) ; `note` et `commentaire` dépendent du couple (client, produit). Le prix, qui ne dépend que du produit, a été retiré de `details_commandes` et reste dans `produits`. |
 | **3FN** | Aucun attribut non-clé ne dépend d'un autre attribut non-clé. Par exemple, le nom de la catégorie est dans `categories`, pas recopié dans `produits` ; la rue et la ville sont dans `adresses`, pas recopiées pour chaque client. |
 | **Exception contrôlée** | `commandes.montant_total` est calculable à partir des lignes et de l'historique des prix. Il est stocké pour les performances (listes de commandes) et tenu à jour par le trigger `trg_details_after_insert`. |
 

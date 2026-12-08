@@ -45,14 +45,15 @@ Comptes de démonstration :
 ```
 database/           Scripts SQL, exécutés dans l'ordre
   00_database.sql     création de la base (utf8mb4)
-  01_schema.sql       10 tables, clés étrangères, contraintes CHECK
-  02_functions.sql    totalCommande, stockDisponible, nbCommandesClient
-  03_procedures.sql   ajouterProduit, passerCommande, paiement, annulation, comptes, export CSV
-  04_triggers.sql     stock, prix figé, cycle de vie des commandes, audit
+  01_schema.sql       11 tables, clés étrangères, contraintes CHECK
+  02_functions.sql    prixALaDate, totalCommande, stockDisponible, nbCommandesClient, noteMoyenne
+  03_procedures.sql   catalogue, commandes, paiement, expédition, comptes, adresses, avis, tableau de bord, export CSV
+  04_triggers.sql     stock, cycle de vie des commandes, historique, avis
   05_cursors.sql      afficherProduitsCategorie, alerteStockFaible, rapportVentesMensuel
   06_views.sql        vues de sécurité (paiements masqués, utilisateurs sans hash)
   07_roles_grants.sql rôles admin / client / backup, GRANT et REVOKE
-  08_seed.sql         10 catégories, 100 produits, comptes et commandes de démo
+  08_seed.sql         10 catégories, 100 produits, comptes, commandes et avis de démo
+  09_events.sql       annulation automatique des commandes impayées (toutes les heures)
   tests/              scénarios de test SQL (fonctionnels et privilèges)
 docker/php/         image PHP-Apache
 public/             racine web : index.php (routeur), CSS, JS
@@ -68,9 +69,9 @@ docs/               MCD, MLD, dictionnaire de données, UML, maquettes
 
 | Étape | Réalisation |
 |---|---|
-| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, adresses, utilisateurs_adresses (adresses partagées, n-n), categories, produits, commandes, details_commandes, paiements, livraisons, historique_produits (historique unique stock et prix) |
-| 4. Procédures et fonctions | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et d'autres en bonus : `prixALaDate` (prix payé retrouvé dans l'historique), `expedierCommande`, `confirmerLivraison`, `rechercherProduits`, gestion du carnet d'adresses |
-| 5. Triggers | décrémentation du stock à la commande (demandé), plus 5 triggers bonus : contrôle du stock avec verrou, recalcul du total, transitions de statut contrôlées, remise en stock à l'annulation, historique des produits, interdiction de supprimer un produit déjà commandé |
+| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, adresses, utilisateurs_adresses (adresses partagées, n-n), categories, produits, commandes, details_commandes, paiements, livraisons, historique_produits (historique unique stock et prix), avis (n-n, note de 1 à 5) |
+| 4. Procédures et fonctions | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et d'autres en bonus : `prixALaDate` (prix payé retrouvé dans l'historique), `expedierCommande`, `confirmerLivraison`, `rechercherProduits`, carnet d'adresses, profil et mot de passe, réapprovisionnement, changement de prix, avis clients, tableau de bord. Événement planifié qui annule les commandes impayées depuis 48 h |
+| 5. Triggers | décrémentation du stock à la commande (demandé), plus 6 triggers bonus : contrôle du stock avec verrou, recalcul du total, transitions de statut contrôlées, remise en stock à l'annulation, historique des produits, interdiction de supprimer un produit déjà commandé, avis réservé aux produits reçus |
 | 6. Curseurs | `afficherProduitsCategorie` (demandé), plus `alerteStockFaible` et `rapportVentesMensuel` |
 | 7. Rôles et privilèges | `role_admin`, `role_client`, `role_backup`. Privilèges au niveau colonne. `REVOKE DELETE` sur les commandes |
 | 8. Sécurité | Les clients n'ont **aucun accès direct aux tables** : seulement des vues et des procédures. Vue `v_paiements_securises`. Requêtes préparées partout. Pas de numéro de carte stocké |
