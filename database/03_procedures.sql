@@ -413,7 +413,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande introuvable';
   END IF;
 
-  SELECT produit, quantite, prix_unitaire, sous_total
+  SELECT id_produit, produit, quantite, prix_unitaire, sous_total
     FROM v_details_commandes
    WHERE id_commande = p_id_commande;
 END$$
@@ -494,6 +494,14 @@ END$$
 -- Espace client : profil, mot de passe, adresse par défaut
 -- (le compte client n'a aucun droit sur les tables : tout passe par ici)
 -- =====================================================================
+-- monProfil : données affichées dans « Mon compte » (jamais le hash)
+CREATE PROCEDURE monProfil(IN p_id_utilisateur INT UNSIGNED)
+BEGIN
+  SELECT id_utilisateur, nom, prenom, email, telephone, role, date_creation
+    FROM utilisateurs
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+END$$
+
 CREATE PROCEDURE modifierProfil(
   IN p_id_utilisateur INT UNSIGNED,
   IN p_nom            VARCHAR(100),

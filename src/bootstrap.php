@@ -13,20 +13,24 @@ spl_autoload_register(function (string $classe): void {
     }
 });
 
-/** Échappement HTML (protection XSS) : à utiliser pour TOUTE donnée affichée. */
-function e(mixed $valeur): string
-{
-    return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
-}
+require __DIR__ . '/helpers.php';
 
 App\Core\Config::charger(dirname(__DIR__) . '/.env');
+$enDev = App\Core\Config::get('APP_ENV') === 'dev';
+ini_set('display_errors', $enDev ? '1' : '0');
 
-// Session sécurisée
-ini_set('session.cookie_httponly', '1');
-ini_set('session.cookie_samesite', 'Lax');
-ini_set('session.use_strict_mode', '1');
-session_start();
+App\Core\Session::demarrer();
 
-if (App\Core\Config::get('APP_ENV') !== 'dev') {
-    ini_set('display_errors', '0');
-}
+// Erreurs non rattrapées : page propre pour l'utilisateur, détail en dev seulement
+set_exception_handler(function (Throwable $e) use ($enDev): void {
+    error_log((string) $e);
+    if (headers_sent()) {
+        return;
+    }
+    $metier = $e instanceof App\Core\ErreurMetier;
+    http_response_code($metier ? 400 : 500);
+    App\Core\View::afficher('erreurs/500', [
+        'titre'   => $metier ? 'Action impossible' : 'Erreur interne',
+        'message' => $metier ? $e->getMessage() : ($enDev ? get_class($e) . ' : ' . $e->getMessage() : null),
+    ]);
+});

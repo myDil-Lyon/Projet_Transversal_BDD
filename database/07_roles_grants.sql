@@ -41,6 +41,7 @@ GRANT EXECUTE ON PROCEDURE ecommerce.mesCommandes               TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.detailCommande             TO role_client;
 GRANT EXECUTE ON FUNCTION  ecommerce.totalCommande              TO role_client;
 GRANT EXECUTE ON FUNCTION  ecommerce.stockDisponible            TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.monProfil                  TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.modifierProfil             TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.changerMotDePasse          TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.definirAdresseParDefaut    TO role_client;

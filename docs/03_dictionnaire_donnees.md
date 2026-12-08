@@ -192,6 +192,7 @@ La clé composée garantit un seul avis par client et par produit. Le trigger `t
 | confirmerLivraison | id_commande | — | Passe la commande **et** sa livraison à `livree`, en transaction (RG20) | admin |
 | inscrireUtilisateur | nom, prénom, email, hash | id_utilisateur | Crée un compte client | client |
 | obtenirUtilisateurParEmail | email | jeu de résultats | Données nécessaires à la connexion | client |
+| monProfil | id_utilisateur | jeu de résultats | Profil du client connecté (sans le hash du mot de passe) | client |
 | modifierProfil | id_utilisateur, nom, prénom, téléphone | — | Met à jour le profil ; nom et prénom obligatoires, téléphone contrôlé | client |
 | changerMotDePasse | id_utilisateur, nouveau hash | — | Remplace le hash ; refuse un mot de passe qui n'est pas haché. L'ancien mot de passe est vérifié en PHP. | client |
 | ajouterAdresse | id_utilisateur, libellé, rue, CP, ville, pays | id_adresse | Ajoute l'adresse au carnet du client ; réutilise l'adresse si elle existe déjà | client |

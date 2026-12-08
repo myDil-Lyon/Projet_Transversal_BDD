@@ -3,32 +3,68 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\View;
-use App\Models\Catalogue;
+use App\Core\Auth;
+use App\Core\Controller;
+use App\Core\ErreurMetier;
+use App\Models\Categorie;
+use App\Models\Produit;
 
-final class CatalogueController
+final class CatalogueController extends Controller
 {
     public function accueil(): void
     {
-        View::afficher('catalogue/accueil', [
+        $this->afficher('catalogue/accueil', [
             'titre'      => 'Accueil',
-            'categories' => Catalogue::categories(),
+            'categories' => Categorie::toutes(),
         ]);
     }
 
     public function categorie(int $id): void
     {
-        $categorie = Catalogue::categorie($id);
+        $categorie = Categorie::trouver($id);
         if ($categorie === null) {
-            http_response_code(404);
-            View::afficher('erreurs/404', ['titre' => 'Catégorie introuvable']);
+            $this->introuvable('Catégorie introuvable');
             return;
         }
-
-        View::afficher('catalogue/categorie', [
-            'titre'     => $categorie['nom'],
+        $this->afficher('catalogue/categorie', [
+            'titre'     => $categorie->nom(),
             'categorie' => $categorie,
-            'produits'  => Catalogue::produitsParCategorie($id),
+            'produits'  => $categorie->afficherProduitsCategorie(),
+        ]);
+    }
+
+    public function produit(int $id): void
+    {
+        $produit = Produit::trouver($id);
+        if ($produit === null) {
+            $this->introuvable('Produit introuvable');
+            return;
+        }
+        $this->afficher('catalogue/produit', [
+            'titre'     => $produit->nom(),
+            'produit'   => $produit,
+            'avis'      => $produit->avisProduit(),
+            'peutNoter' => Auth::estConnecte(),
+        ]);
+    }
+
+    public function recherche(): void
+    {
+        $terme = mb_substr($this->parametre('q'), 0, 100);
+        $produits = [];
+        $erreur = null;
+        if ($terme !== '') {
+            try {
+                $produits = Produit::rechercherProduits($terme);
+            } catch (ErreurMetier $e) {
+                $erreur = $e->getMessage();
+            }
+        }
+        $this->afficher('catalogue/recherche', [
+            'titre'    => $terme !== '' ? "Recherche : {$terme}" : 'Recherche',
+            'terme'    => $terme,
+            'produits' => $produits,
+            'erreur'   => $erreur,
         ]);
     }
 }
