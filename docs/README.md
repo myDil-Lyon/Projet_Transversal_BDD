@@ -7,6 +7,15 @@
 | [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Toutes les colonnes, vues, fonctions, procédures, triggers et rôles |
 | [04_UML.md](04_UML.md) | Diagramme de cas d'utilisation, diagramme de classes, diagramme d'états d'une commande |
 | [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Inscription et connexion, commande, paiement, annulation, ajout de produit, export et sauvegarde |
+| [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas, avec MCD, MLD, UML et diagrammes de séquence |
+| [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure, procédure à curseur et trigger : paramètres, retour, erreurs, droits, règles |
+
+## Soutenance
+
+| Fichier | Contenu |
+|---|---|
+| [soutenance/Soutenance_Projet_BDD.pptx](soutenance/Soutenance_Projet_BDD.pptx) | Présentation de 15 diapositives pour le jury, avec notes de l'orateur sur chaque diapositive |
+| [soutenance/Fiche_revision_oral.docx](soutenance/Fiche_revision_oral.docx) | Fiche de révision de 2 pages : démarche, choix de conception, sécurité, questions du jury |
 
 ## Voir les diagrammes
 
