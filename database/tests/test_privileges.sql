@@ -8,6 +8,10 @@ SELECT COUNT(*) AS nb_produits FROM v_catalogue;
 
 SELECT '[OK attendu] procédure autorisée' AS test;
 CALL mesCommandes(2);
+CALL rechercherProduits('lampe');
+
+SELECT '[KO attendu] lecture directe du carnet d''adresses' AS test;
+SELECT * FROM utilisateurs_adresses;
 
 SELECT '[KO attendu] lecture directe de la table utilisateurs' AS test;
 SELECT email, mot_de_passe_hash FROM utilisateurs;
