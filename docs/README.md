@@ -1,5 +1,7 @@
 # Documentation de conception
 
+Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.md](REPARTITION.md).
+
 | Document | Contenu |
 |---|---|
 | [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG20), MCD Merise, justification des cardinalités |
