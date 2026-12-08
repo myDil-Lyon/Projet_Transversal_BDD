@@ -38,7 +38,7 @@ SELECT id_paiement, id_commande, montant, methode, statut, date_paiement,
 CREATE OR REPLACE VIEW v_commandes AS
 SELECT c.id_commande, c.id_utilisateur,
        CONCAT(u.prenom, ' ', u.nom) AS client,
-       c.date_commande, c.statut, c.montant_total,
+       DATE_FORMAT(c.date_commande, '%Y-%m-%d %H:%i:%s') AS date_commande, c.statut, c.montant_total,
        l.statut AS statut_livraison, l.transporteur, l.numero_suivi,
        CONCAT(a.rue, ', ', a.code_postal, ' ', a.ville) AS adresse_livraison
   FROM commandes c
@@ -46,9 +46,12 @@ SELECT c.id_commande, c.id_utilisateur,
   JOIN adresses a         ON a.id_adresse     = c.id_adresse_livraison
   LEFT JOIN livraisons l  ON l.id_commande    = c.id_commande;
 
--- Lignes de commande lisibles
+-- Lignes de commande lisibles : le prix unitaire est CALCULÉ (prix du
+-- produit à la date de la commande), il n'est pas stocké dans la ligne
 CREATE OR REPLACE VIEW v_details_commandes AS
 SELECT d.id_commande, d.id_produit, p.nom AS produit, d.quantite,
-       d.prix_unitaire, d.quantite * d.prix_unitaire AS sous_total
+       prixALaDate(d.id_produit, c.date_commande) AS prix_unitaire,
+       d.quantite * prixALaDate(d.id_produit, c.date_commande) AS sous_total
   FROM details_commandes d
-  JOIN produits p ON p.id_produit = d.id_produit;
+  JOIN commandes c ON c.id_commande = d.id_commande
+  JOIN produits  p ON p.id_produit  = d.id_produit;

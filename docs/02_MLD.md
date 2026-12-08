@@ -4,33 +4,36 @@
 
 | Règle Merise | Application dans le projet |
 |---|---|
-| Chaque **entité** devient une **table**, et son identifiant devient la **clé primaire**. | Les 9 entités deviennent 9 tables. |
-| Une association **(x,n) — (1,1)** disparaît : la clé primaire du côté **n** est ajoutée comme **clé étrangère** du côté **(1,1)**. | POSSÉDER, PASSER, ÊTRE LIVRÉE À, APPARTENIR, TRACER STOCK, TRACER PRIX. |
-| Une association **(x,n) — (x,n)** devient une **table**. Sa clé primaire combine les deux clés étrangères, et elle porte les attributs de l'association. | CONTENIR devient **details_commandes** (`quantite`, `prix_unitaire`). |
+| Chaque **entité** devient une **table**, et son identifiant devient la **clé primaire**. | Les 8 entités deviennent 8 tables. |
+| Une association **(x,n) — (1,1)** disparaît : la clé primaire du côté **n** est ajoutée comme **clé étrangère** du côté **(1,1)**. | PASSER, ÊTRE LIVRÉE À, APPARTENIR, HISTORISER. |
+| Une association **(x,n) — (x,n)** devient une **table**. Sa clé primaire combine les deux clés étrangères, et elle porte les attributs de l'association. | POSSÉDER devient **utilisateurs_adresses** (`libelle`, `par_defaut`, `date_ajout`). CONTENIR devient **details_commandes** (`quantite`). |
 | Une association **(0,1) — (1,1)** ou **(1,1) — (1,1)** : la clé étrangère est placée du côté **(1,1)**, avec une contrainte **UNIQUE**. | RÉGLER : `paiements.id_commande UNIQUE`. SUIVRE : `livraisons.id_commande UNIQUE`. |
 
-> Pour `details_commandes`, on utilise une clé technique `id_detail`, plus une contrainte **UNIQUE (id_commande, id_produit)** qui joue le rôle de clé candidate. Cela simplifie les références depuis PHP, sans perdre la garantie d'unicité.
+On obtient **10 tables** : 8 issues des entités et 2 issues des associations n-n.
 
 ## 2. Schéma relationnel (notation textuelle)
 
 > **Gras souligné** = clé primaire, **#** = clé étrangère.
 
 - **utilisateurs** (<ins>**id_utilisateur**</ins>, nom, prenom, email, mot_de_passe_hash, telephone, role, actif, date_creation)
-- **adresses** (<ins>**id_adresse**</ins>, #id_utilisateur, libelle, rue, code_postal, ville, pays, par_defaut)
+- **adresses** (<ins>**id_adresse**</ins>, rue, code_postal, ville, pays)
+- **utilisateurs_adresses** (<ins>**#id_utilisateur, #id_adresse**</ins>, libelle, par_defaut, date_ajout)
 - **categories** (<ins>**id_categorie**</ins>, nom, description)
 - **produits** (<ins>**id_produit**</ins>, #id_categorie, nom, description, prix, stock, image_url, actif, date_ajout)
 - **commandes** (<ins>**id_commande**</ins>, #id_utilisateur, #id_adresse_livraison, date_commande, statut, montant_total)
-- **details_commandes** (<ins>**id_detail**</ins>, #id_commande, #id_produit, quantite, prix_unitaire)
+- **details_commandes** (<ins>**#id_commande, #id_produit**</ins>, quantite)
 - **paiements** (<ins>**id_paiement**</ins>, #id_commande, montant, methode, statut, jeton_paiement, carte_4_derniers, titulaire, date_paiement)
 - **livraisons** (<ins>**id_livraison**</ins>, #id_commande, transporteur, numero_suivi, statut, date_expedition, date_livraison)
-- **historique_stock** (<ins>**id_historique**</ins>, #id_produit, ancien_stock, nouveau_stock, motif, date_mouvement)
-- **journal_prix** (<ins>**id_journal**</ins>, #id_produit, ancien_prix, nouveau_prix, date_modification)
+- **historique_produits** (<ins>**id_historique**</ins>, #id_produit, type_modification, ancienne_valeur, nouvelle_valeur, motif, date_modification)
+
+> `adresses` porte une contrainte **UNIQUE (rue, code_postal, ville, pays)** : une adresse n'est enregistrée qu'une fois, puis partagée.
 
 ### Clés étrangères et comportement à la suppression
 
 | Clé étrangère | Référence | ON DELETE | Raison |
 |---|---|---|---|
-| adresses.id_utilisateur | utilisateurs | CASCADE | Une adresse n'a pas d'existence propre. |
+| utilisateurs_adresses.id_utilisateur | utilisateurs | CASCADE | Le carnet d'adresses disparaît avec le compte. |
+| utilisateurs_adresses.id_adresse | adresses | RESTRICT | Une adresse encore utilisée par un client n'est pas supprimée. |
 | produits.id_categorie | categories | RESTRICT | On ne vide pas une catégorie par accident. |
 | commandes.id_utilisateur | utilisateurs | RESTRICT | Les factures doivent être conservées (RG4). |
 | commandes.id_adresse_livraison | adresses | RESTRICT | On garde l'adresse réelle de livraison. |
@@ -38,14 +41,14 @@
 | details_commandes.id_produit | produits | RESTRICT | Un produit vendu ne peut pas être supprimé (RG7). |
 | paiements.id_commande | commandes | RESTRICT | Traçabilité comptable. |
 | livraisons.id_commande | commandes | CASCADE | Le suivi suit la commande. |
-| historique_stock.id_produit | produits | CASCADE | Audit lié au produit. |
-| journal_prix.id_produit | produits | CASCADE | Audit lié au produit. |
+| historique_produits.id_produit | produits | CASCADE | Audit lié au produit. |
 
 ## 3. Diagramme
 
 ```mermaid
 erDiagram
-    UTILISATEURS ||--o{ ADRESSES : "possède"
+    UTILISATEURS ||--o{ UTILISATEURS_ADRESSES : "possède"
+    ADRESSES ||--o{ UTILISATEURS_ADRESSES : "partagée par"
     UTILISATEURS ||--o{ COMMANDES : "passe"
     ADRESSES ||--o{ COMMANDES : "adresse de livraison"
     CATEGORIES ||--o{ PRODUITS : "regroupe"
@@ -53,8 +56,7 @@ erDiagram
     PRODUITS ||--o{ DETAILS_COMMANDES : "figure dans"
     COMMANDES ||--o| PAIEMENTS : "réglée par"
     COMMANDES ||--|| LIVRAISONS : "suivie par"
-    PRODUITS ||--o{ HISTORIQUE_STOCK : "trace"
-    PRODUITS ||--o{ JOURNAL_PRIX : "trace"
+    PRODUITS ||--o{ HISTORIQUE_PRODUITS : "historise"
 
     UTILISATEURS {
         int id_utilisateur PK
@@ -69,13 +71,17 @@ erDiagram
     }
     ADRESSES {
         int id_adresse PK
-        int id_utilisateur FK
-        varchar libelle
-        varchar rue
+        varchar rue "UK avec cp, ville, pays"
         varchar code_postal
         varchar ville
         varchar pays
+    }
+    UTILISATEURS_ADRESSES {
+        int id_utilisateur PK,FK
+        int id_adresse PK,FK
+        varchar libelle
         boolean par_defaut
+        datetime date_ajout
     }
     CATEGORIES {
         int id_categorie PK
@@ -102,11 +108,9 @@ erDiagram
         decimal montant_total "maj par trigger"
     }
     DETAILS_COMMANDES {
-        int id_detail PK
-        int id_commande FK "UK avec id_produit"
-        int id_produit FK
+        int id_commande PK,FK
+        int id_produit PK,FK
         int quantite "CHECK > 0"
-        decimal prix_unitaire "prix fige"
     }
     PAIEMENTS {
         int id_paiement PK
@@ -128,19 +132,13 @@ erDiagram
         datetime date_expedition
         datetime date_livraison
     }
-    HISTORIQUE_STOCK {
+    HISTORIQUE_PRODUITS {
         int id_historique PK
         int id_produit FK
-        int ancien_stock
-        int nouveau_stock
+        enum type_modification "stock | prix"
+        decimal ancienne_valeur
+        decimal nouvelle_valeur
         varchar motif
-        datetime date_mouvement
-    }
-    JOURNAL_PRIX {
-        int id_journal PK
-        int id_produit FK
-        decimal ancien_prix
-        decimal nouveau_prix
         datetime date_modification
     }
 ```
@@ -150,6 +148,16 @@ erDiagram
 | Forme normale | Vérification |
 |---|---|
 | **1FN** | Tous les attributs sont atomiques. Les lignes d'une commande sont dans `details_commandes`, pas dans une liste stockée dans un seul champ. |
-| **2FN** | Dans `details_commandes`, `quantite` et `prix_unitaire` dépendent du couple (commande, produit) entier. Aucun attribut ne dépend d'une partie seulement de la clé. |
-| **3FN** | Aucun attribut non-clé ne dépend d'un autre attribut non-clé. Par exemple, le nom de la catégorie est dans `categories`, pas recopié dans `produits`. |
-| **Exception contrôlée** | `commandes.montant_total` est calculable à partir des lignes. Il est stocké pour les performances (listes de commandes) et tenu à jour par le trigger `trg_details_after_insert`. `details_commandes.prix_unitaire` n'est **pas** une redondance : c'est le prix **historique**, qui peut différer de `produits.prix`. |
+| **2FN** | Dans les deux tables à clé composée, chaque attribut dépend de **toute** la clé : `quantite` dépend du couple (commande, produit) ; `libelle` et `par_defaut` dépendent du couple (client, adresse). Le prix, qui ne dépend que du produit, a été retiré de `details_commandes` et reste dans `produits`. |
+| **3FN** | Aucun attribut non-clé ne dépend d'un autre attribut non-clé. Par exemple, le nom de la catégorie est dans `categories`, pas recopié dans `produits` ; la rue et la ville sont dans `adresses`, pas recopiées pour chaque client. |
+| **Exception contrôlée** | `commandes.montant_total` est calculable à partir des lignes et de l'historique des prix. Il est stocké pour les performances (listes de commandes) et tenu à jour par le trigger `trg_details_after_insert`. |
+
+## 5. Retrouver le prix payé
+
+Le prix n'étant stocké que dans `produits`, le prix payé pour une commande passée est reconstitué par la fonction **`prixALaDate(id_produit, date_commande)`** :
+
+1. on cherche dans `historique_produits` le **premier changement de prix postérieur** à la date de la commande ;
+2. s'il existe, le prix payé est son **ancienne valeur** ;
+3. sinon, le prix n'a pas changé depuis : c'est le **prix actuel** du produit.
+
+`commandes.date_commande` et `historique_produits.date_modification` sont enregistrées à la microseconde pour éviter toute ambiguïté entre une commande et un changement de prix survenus dans la même seconde.

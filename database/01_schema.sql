@@ -21,19 +21,36 @@ CREATE TABLE utilisateurs (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Adresses (un utilisateur peut en avoir plusieurs)
+-- Adresses : une adresse existe indépendamment des clients.
+-- Une même adresse peut être partagée par plusieurs clients (même foyer)
+-- et rester sans client (elle reste référencée par d'anciennes commandes).
 -- ---------------------------------------------------------------------
 CREATE TABLE adresses (
   id_adresse      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  id_utilisateur  INT UNSIGNED NOT NULL,
-  libelle         VARCHAR(50)  NOT NULL DEFAULT 'Domicile',
   rue             VARCHAR(255) NOT NULL,
   code_postal     VARCHAR(10)  NOT NULL,
   ville           VARCHAR(100) NOT NULL,
   pays            VARCHAR(100) NOT NULL DEFAULT 'France',
+  CONSTRAINT uq_adresses UNIQUE (rue, code_postal, ville, pays)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Carnet d'adresses : association n-n entre utilisateurs et adresses.
+-- Le libellé et l'adresse par défaut dépendent du couple (client, adresse) :
+-- la même adresse peut être « Domicile » pour l'un et « Parents » pour l'autre.
+-- ---------------------------------------------------------------------
+CREATE TABLE utilisateurs_adresses (
+  id_utilisateur  INT UNSIGNED NOT NULL,
+  id_adresse      INT UNSIGNED NOT NULL,
+  libelle         VARCHAR(50)  NOT NULL DEFAULT 'Domicile',
   par_defaut      BOOLEAN NOT NULL DEFAULT FALSE,
-  CONSTRAINT fk_adresses_utilisateur FOREIGN KEY (id_utilisateur)
-    REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE
+  date_ajout      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_utilisateur, id_adresse),
+  CONSTRAINT fk_ua_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE,
+  CONSTRAINT fk_ua_adresse FOREIGN KEY (id_adresse)
+    REFERENCES adresses (id_adresse) ON DELETE RESTRICT,
+  INDEX idx_ua_adresse (id_adresse)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -73,7 +90,7 @@ CREATE TABLE commandes (
   id_commande           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_utilisateur        INT UNSIGNED NOT NULL,
   id_adresse_livraison  INT UNSIGNED NOT NULL,
-  date_commande         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_commande         DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),  -- précision µs : sert à retrouver le prix à la date
   statut                ENUM('en_attente','payee','expediee','livree','annulee')
                           NOT NULL DEFAULT 'en_attente',
   montant_total         DECIMAL(10,2) NOT NULL DEFAULT 0,   -- tenu à jour par trigger
@@ -89,16 +106,17 @@ CREATE TABLE commandes (
 -- Détails des commandes (lignes)
 -- ---------------------------------------------------------------------
 CREATE TABLE details_commandes (
-  id_detail      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_commande    INT UNSIGNED NOT NULL,
   id_produit     INT UNSIGNED NOT NULL,
   quantite       INT NOT NULL,
-  prix_unitaire  DECIMAL(10,2) NOT NULL,   -- prix figé au moment de l'achat (rempli par trigger)
+  -- pas de prix ici : le prix est un attribut de PRODUIT. Le prix payé se
+  -- retrouve avec prixALaDate(id_produit, date_commande), grâce à l'historique.
   CONSTRAINT fk_details_commande FOREIGN KEY (id_commande)
     REFERENCES commandes (id_commande) ON DELETE CASCADE,
   CONSTRAINT fk_details_produit FOREIGN KEY (id_produit)
     REFERENCES produits (id_produit) ON DELETE RESTRICT,
-  CONSTRAINT uq_details_commande_produit UNIQUE (id_commande, id_produit),
+  INDEX idx_details_produit (id_produit),
+  PRIMARY KEY (id_commande, id_produit),     -- clé issue de l'association CONTENIR
   CONSTRAINT ck_details_quantite CHECK (quantite > 0)
 ) ENGINE=InnoDB;
 
@@ -139,25 +157,18 @@ CREATE TABLE livraisons (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Tables d'audit (alimentées par triggers)
+-- Historique des produits (alimenté par trigger) : une seule table pour
+-- tous les changements de stock et de prix d'un produit.
 -- ---------------------------------------------------------------------
-CREATE TABLE historique_stock (
-  id_historique   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  id_produit      INT UNSIGNED NOT NULL,
-  ancien_stock    INT NOT NULL,
-  nouveau_stock   INT NOT NULL,
-  motif           VARCHAR(255) NOT NULL,
-  date_mouvement  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_historique_produit FOREIGN KEY (id_produit)
-    REFERENCES produits (id_produit) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE journal_prix (
-  id_journal         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE historique_produits (
+  id_historique      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_produit         INT UNSIGNED NOT NULL,
-  ancien_prix        DECIMAL(10,2) NOT NULL,
-  nouveau_prix       DECIMAL(10,2) NOT NULL,
-  date_modification  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_journal_produit FOREIGN KEY (id_produit)
-    REFERENCES produits (id_produit) ON DELETE CASCADE
+  type_modification  ENUM('stock','prix') NOT NULL,
+  ancienne_valeur    DECIMAL(10,2) NOT NULL,
+  nouvelle_valeur    DECIMAL(10,2) NOT NULL,
+  motif              VARCHAR(255) NOT NULL,
+  date_modification  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_historique_produit FOREIGN KEY (id_produit)
+    REFERENCES produits (id_produit) ON DELETE CASCADE,
+  INDEX idx_historique_produit (id_produit, type_modification, date_modification)
 ) ENGINE=InnoDB;

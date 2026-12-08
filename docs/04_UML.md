@@ -4,94 +4,58 @@
 
 **Acteurs**
 
-| Acteur | Description |
-|---|---|
-| **Visiteur** | Internaute non connecté. Il consulte le catalogue et peut créer un compte. |
-| **Client** | Visiteur authentifié. Il **hérite** de tous les cas du visiteur. |
-| **Administrateur** | Gère le catalogue, les commandes et les livraisons. |
-| **Planificateur (cron)** | Acteur système qui déclenche la sauvegarde quotidienne. |
+| Acteur | Type | Description |
+|---|---|---|
+| **Visiteur** | principal | Internaute non connecté. Il consulte le catalogue, prépare un panier et peut créer un compte. |
+| **Client** | principal | Visiteur authentifié. Il **hérite** de tous les cas du visiteur. |
+| **Administrateur** | principal | Gère le catalogue, les commandes, les livraisons et les comptes. |
+| **Prestataire de paiement** | secondaire | Service externe (Stripe, PayPal) qui valide le paiement et renvoie un jeton. |
+| **Planificateur (cron)** | système | Déclenche la sauvegarde quotidienne de la base. |
 
-```mermaid
-flowchart LR
-    V(("👤<br>Visiteur"))
-    C(("👤<br>Client"))
-    A(("👤<br>Administrateur"))
-    S(("⏱<br>Planificateur<br>cron"))
+![Diagramme de cas d'utilisation](img/04_UML-1.png)
 
-    subgraph SYS["Système de gestion des commandes en ligne"]
-        direction TB
-        UC1(["Consulter le catalogue"])
-        UC2(["Parcourir une catégorie"])
-        UC3(["Créer un compte"])
-        UC4(["Se connecter"])
-        UC5(["Gérer son panier"])
-        UC6(["Passer une commande"])
-        UC7(["Payer une commande"])
-        UC8(["Gérer ses adresses"])
-        UC9(["Suivre ses commandes et livraisons"])
-        UC10(["Annuler une commande"])
-        UC11(["Gérer les produits et catégories"])
-        UC12(["Gérer les commandes et livraisons"])
-        UC13(["Consulter les alertes de stock"])
-        UC14(["Consulter le rapport des ventes"])
-        UC15(["Exporter les commandes en CSV"])
-        UC16(["Gérer les comptes utilisateurs"])
-        UC17(["Sauvegarder la base"])
-    end
+> Source modifiable : [img/04_UML-1.svg](img/04_UML-1.svg).
 
-    V --- UC1
-    V --- UC2
-    V --- UC3
-    V --- UC4
-    V --- UC5
-    C -. "hérite de" .-> V
-    C --- UC6
-    C --- UC7
-    C --- UC8
-    C --- UC9
-    C --- UC10
-    UC4 --- A
-    UC10 --- A
-    UC11 --- A
-    UC12 --- A
-    UC13 --- A
-    UC14 --- A
-    UC15 --- A
-    UC16 --- A
-    UC17 --- S
-
-    UC6 -. "«include»" .-> UC4
-    UC6 -. "«include»" .-> UC5
-    UC7 -. "«extend»" .-> UC6
-    UC2 -. "«extend»" .-> UC1
-
-    classDef acteur fill:#fff,stroke:#1f4e79,stroke-width:2px;
-    classDef uc fill:#eef4fb,stroke:#1f4e79;
-    class V,C,A,S acteur;
-    class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8,UC9,UC10,UC11,UC12,UC13,UC14,UC15,UC16,UC17 uc;
-```
+**Lecture des relations**
+- **«include»** : le cas inclus est **toujours** exécuté. Passer une commande exige d'être connecté, d'avoir un panier et de choisir une adresse.
+- **«extend»** : le cas étendu est **optionnel**. Le paiement peut suivre la commande (ou être fait plus tard depuis le suivi) ; le détail d'une commande s'ouvre depuis la liste.
+- **Héritage** : le client peut faire tout ce que fait le visiteur.
 
 ### Correspondance entre cas d'utilisation et base de données
 
-| Cas d'utilisation | Objet SQL utilisé |
-|---|---|
-| Consulter le catalogue | vues `v_catalogue`, `v_categories` |
-| Parcourir une catégorie | procédure à curseur `afficherProduitsCategorie` |
-| Créer un compte / Se connecter | `inscrireUtilisateur`, `obtenirUtilisateurParEmail` |
-| Passer une commande | `passerCommande` + triggers sur `details_commandes` |
-| Payer une commande | `enregistrerPaiement` |
-| Gérer ses adresses | `ajouterAdresse`, `mesAdresses` |
-| Suivre ses commandes | `mesCommandes`, `detailCommande` |
-| Annuler une commande | `annulerCommande` + trigger `trg_commandes_after_update` |
-| Gérer les produits | `ajouterProduit`, `UPDATE produits` (trigger d'audit) |
-| Alertes de stock | curseur `alerteStockFaible` |
-| Rapport des ventes | curseur `rapportVentesMensuel` |
-| Exporter en CSV | `exporterCommandesCSV` / `rapportDetailsCommandes` |
-| Sauvegarder la base | `scripts/backup.sh` (`mysqldump` + cron) |
+| N° | Cas d'utilisation | Acteur(s) | Objet SQL utilisé |
+|---|---|---|---|
+| UC1 | Consulter le catalogue | Visiteur | vues `v_catalogue`, `v_categories` |
+| UC2 | Parcourir une catégorie | Visiteur | procédure à curseur `afficherProduitsCategorie` |
+| UC3 | Rechercher un produit | Visiteur | `rechercherProduits` |
+| UC4 | Consulter la fiche d'un produit | Visiteur | vue `v_catalogue`, fonction `stockDisponible` |
+| UC5 | Créer un compte | Visiteur | `inscrireUtilisateur` |
+| UC6 | Se connecter | Visiteur, Administrateur | `obtenirUtilisateurParEmail` + `password_verify` en PHP |
+| UC7 | Gérer son panier | Visiteur | session PHP (aucune écriture en base avant la commande) |
+| UC8 | Se déconnecter | Client, Administrateur | destruction de la session PHP |
+| UC9 | Gérer son carnet d'adresses | Client | `ajouterAdresse`, `retirerAdresse`, `mesAdresses` |
+| UC10 | Passer une commande | Client | `passerCommande` + triggers sur `details_commandes` |
+| UC11 | Choisir l'adresse de livraison | Client | `mesAdresses` ; contrôle dans `passerCommande` (RG11) |
+| UC12 | Payer une commande | Client, Prestataire | `enregistrerPaiement` |
+| UC13 | Suivre ses commandes et livraisons | Client | `mesCommandes` (vue `v_commandes`) |
+| UC14 | Consulter le détail d'une commande | Client | `detailCommande` (prix calculé par `prixALaDate`) |
+| UC15 | Annuler une commande | Client, Administrateur | `annulerCommande` + trigger `trg_commandes_after_update` |
+| UC16 | Gérer les catégories | Administrateur | `INSERT` / `UPDATE` sur `categories` |
+| UC17 | Gérer les produits | Administrateur | `ajouterProduit`, `UPDATE produits` (historisé par trigger) |
+| UC18 | Consulter l'historique d'un produit | Administrateur | table `historique_produits` |
+| UC19 | Consulter les commandes | Administrateur | vues `v_commandes`, `v_details_commandes` |
+| UC20 | Expédier une commande | Administrateur | `expedierCommande` |
+| UC21 | Confirmer une livraison | Administrateur | `confirmerLivraison` |
+| UC22 | Consulter les paiements | Administrateur | vue `v_paiements_securises` |
+| UC23 | Gérer les comptes utilisateurs | Administrateur | vue `v_utilisateurs`, `UPDATE (role, actif)` sur `utilisateurs` |
+| UC24 | Consulter les alertes de stock | Administrateur | curseur `alerteStockFaible` |
+| UC25 | Consulter le rapport des ventes | Administrateur | curseur `rapportVentesMensuel`, fonction `nbCommandesClient` |
+| UC26 | Exporter les commandes en CSV | Administrateur | `exporterCommandesCSV` / `rapportDetailsCommandes` |
+| UC27 | Sauvegarder la base | Planificateur | `scripts/backup.sh` (`mysqldump` + cron) |
 
 ## 2. Diagramme de classes (modèle du domaine)
 
-Les méthodes portent le **nom des procédures et fonctions MySQL** qui les implémentent. Les méthodes soulignées (`$`) sont statiques : elles portent sur l'ensemble des objets, pas sur un seul.
+Ce diagramme sert de base aux **classes PHP** de l'application (programmation orientée objet). Les méthodes portent le **nom des procédures et fonctions MySQL** qui les implémentent. Les méthodes suivies de `$` sont statiques : elles portent sur l'ensemble des objets, pas sur un seul.
 
 ```mermaid
 classDiagram
@@ -108,20 +72,27 @@ classDiagram
         -bool actif
         -DateTime dateCreation
         +inscrireUtilisateur() int
-        +obtenirUtilisateurParEmail(email)
+        +obtenirUtilisateurParEmail(email)$ Utilisateur
+        +ajouterAdresse(adresse, libelle) int
+        +retirerAdresse(adresse) void
+        +mesAdresses() CarnetAdresse[]
         +mesCommandes() Commande[]
         +nbCommandesClient() int
     }
 
+    class CarnetAdresse {
+        <<classe d'association>>
+        -string libelle
+        -bool parDefaut
+        -DateTime dateAjout
+    }
+
     class Adresse {
         -int idAdresse
-        -string libelle
         -string rue
         -string codePostal
         -string ville
         -string pays
-        -bool parDefaut
-        +ajouterAdresse() int
     }
 
     class Categorie {
@@ -142,6 +113,8 @@ classDiagram
         -DateTime dateAjout
         +ajouterProduit() int
         +stockDisponible() int
+        +prixALaDate(date) decimal
+        +rechercherProduits(terme)$ Produit[]
         +alerteStockFaible(seuil)$ Produit[]
     }
 
@@ -152,13 +125,15 @@ classDiagram
         -decimal montantTotal
         +passerCommande(articles) int
         +annulerCommande() void
+        +expedierCommande(transporteur, numeroSuivi) void
+        +confirmerLivraison() void
         +totalCommande() decimal
         +exporterCommandesCSV(debut, fin)$ string
     }
 
     class LigneCommande {
         -int quantite
-        -decimal prixUnitaire
+        +prixUnitaire() decimal
         +sousTotal() decimal
     }
 
@@ -184,16 +159,11 @@ classDiagram
         -DateTime dateLivraison
     }
 
-    class MouvementStock {
-        -int ancienStock
-        -int nouveauStock
+    class HistoriqueProduit {
+        -TypeModification typeModification
+        -decimal ancienneValeur
+        -decimal nouvelleValeur
         -string motif
-        -DateTime dateMouvement
-    }
-
-    class ChangementPrix {
-        -decimal ancienPrix
-        -decimal nouveauPrix
         -DateTime dateModification
     }
 
@@ -230,8 +200,14 @@ classDiagram
         EN_TRANSIT
         LIVREE
     }
+    class TypeModification {
+        <<enumeration>>
+        STOCK
+        PRIX
+    }
 
-    Utilisateur "1" *-- "0..*" Adresse : possède
+    Utilisateur "1" *-- "0..*" CarnetAdresse : possède
+    CarnetAdresse "0..*" --> "1" Adresse : désigne
     Utilisateur "1" -- "0..*" Commande : passe
     Commande "0..*" --> "1" Adresse : livrée à
     Commande "1" *-- "1..*" LigneCommande : contient
@@ -239,31 +215,33 @@ classDiagram
     Categorie "1" o-- "0..*" Produit : regroupe
     Commande "1" -- "0..1" Paiement : réglée par
     Commande "1" *-- "1" Livraison : suivie par
-    Produit "1" *-- "0..*" MouvementStock : historise
-    Produit "1" *-- "0..*" ChangementPrix : historise
+    Produit "1" *-- "0..*" HistoriqueProduit : historise
 
     Utilisateur ..> Role
     Commande ..> StatutCommande
     Paiement ..> MethodePaiement
     Paiement ..> StatutPaiement
     Livraison ..> StatutLivraison
+    HistoriqueProduit ..> TypeModification
 ```
 
 **Lecture des relations**
-- **Composition** (losange plein) : la partie n'existe pas sans le tout. Les lignes, la livraison et les adresses sont supprimées en cascade avec leur parent.
+- **Classe d'association** : `CarnetAdresse` porte les attributs de l'association n-n entre `Utilisateur` et `Adresse` (libellé, adresse par défaut). Un utilisateur a 0 à n adresses, une adresse a 0 à n utilisateurs.
+- **Composition** (losange plein) : la partie n'existe pas sans le tout. Les lignes, la livraison, le carnet d'adresses et l'historique disparaissent avec leur parent.
 - **Agrégation** (losange vide) : une catégorie regroupe des produits, mais un produit a sa propre existence.
-- **Association simple** : une commande référence un client et un paiement, sans en être propriétaire.
+- **Association simple** : une commande référence un client, une adresse et un paiement, sans en être propriétaire.
+- **Méthode calculée** : `LigneCommande.prixUnitaire()` n'est pas un attribut. Le prix appartient à `Produit` ; la ligne le calcule avec `Produit.prixALaDate(dateCommande)`.
 
 ## 3. Diagramme d'états : cycle de vie d'une commande
 
-Ce diagramme correspond à la règle RG14, appliquée par le trigger `trg_commandes_before_update`.
+Ce diagramme correspond à la règle RG14, appliquée par le trigger `trg_commandes_before_update` : **toute transition absente du diagramme est refusée**.
 
 ```mermaid
 stateDiagram-v2
     [*] --> en_attente : passerCommande()
     en_attente --> payee : enregistrerPaiement()
-    payee --> expediee : admin expédie le colis
-    expediee --> livree : colis reçu
+    payee --> expediee : expedierCommande()
+    expediee --> livree : confirmerLivraison()
     en_attente --> annulee : annulerCommande()
     payee --> annulee : annulerCommande() + remboursement
     livree --> [*]
@@ -274,7 +252,8 @@ stateDiagram-v2
         + paiement « rembourse »
     end note
     note right of expediee
+        Livraison mise à jour
+        en même temps (RG20)
         Annulation refusée
-        (SIGNAL 45000)
     end note
 ```

@@ -1,11 +1,11 @@
 -- =====================================================================
 -- 04 - Déclencheurs (triggers)
 --
---  details_commandes  BEFORE INSERT : contrôle du stock + prix figé
+--  details_commandes  BEFORE INSERT : commande modifiable, produit actif, stock suffisant
 --  details_commandes  AFTER  INSERT : MAJ du stock (demandé) + MAJ du total
 --  commandes          BEFORE UPDATE : transitions de statut autorisées
 --  commandes          AFTER  UPDATE : annulation => remise en stock + remboursement
---  produits           AFTER  UPDATE : historique du stock + journal des prix
+--  produits           AFTER  UPDATE : historique unique (stock et prix)
 --  produits           BEFORE DELETE : interdit si le produit a déjà été commandé
 -- =====================================================================
 USE ecommerce;
@@ -14,15 +14,14 @@ SET NAMES utf8mb4;
 DELIMITER $$
 
 -- ---------------------------------------------------------------------
--- Avant l'ajout d'une ligne : produit actif, stock suffisant,
--- commande encore modifiable, prix unitaire recopié depuis le catalogue.
+-- Avant l'ajout d'une ligne : commande encore modifiable, produit actif,
+-- stock suffisant. Le prix n'est pas recopié : il reste dans PRODUIT.
 -- ---------------------------------------------------------------------
 CREATE TRIGGER trg_details_before_insert
 BEFORE INSERT ON details_commandes
 FOR EACH ROW
 BEGIN
   DECLARE v_stock  INT;
-  DECLARE v_prix   DECIMAL(10,2);
   DECLARE v_actif  BOOLEAN;
   DECLARE v_statut VARCHAR(20);
   DECLARE v_msg    VARCHAR(255);
@@ -32,7 +31,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La commande n''est plus modifiable';
   END IF;
 
-  SELECT stock, prix, actif INTO v_stock, v_prix, v_actif
+  SELECT stock, actif INTO v_stock, v_actif
     FROM produits
    WHERE id_produit = NEW.id_produit
      FOR UPDATE;                         -- verrou : évite la survente en cas d'achats simultanés
@@ -47,8 +46,6 @@ BEGIN
                        ' (demandé : ', NEW.quantite, ', disponible : ', v_stock, ')');
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
   END IF;
-
-  SET NEW.prix_unitaire = v_prix;
 END$$
 
 -- ---------------------------------------------------------------------
@@ -77,6 +74,8 @@ CREATE TRIGGER trg_commandes_before_update
 BEFORE UPDATE ON commandes
 FOR EACH ROW
 BEGIN
+  DECLARE v_msg VARCHAR(255);
+
   IF NEW.statut <> OLD.statut THEN
     IF OLD.statut IN ('annulee', 'livree') THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une commande annulée ou livrée ne peut plus changer de statut';
@@ -84,6 +83,14 @@ BEGIN
 
     IF NEW.statut = 'annulee' AND OLD.statut NOT IN ('en_attente', 'payee') THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une commande expédiée ne peut plus être annulée';
+    END IF;
+
+    -- toute autre transition doit suivre le cycle en_attente → payee → expediee → livree
+    IF NOT ( (OLD.statut = 'en_attente' AND NEW.statut IN ('payee', 'annulee'))
+          OR (OLD.statut = 'payee'      AND NEW.statut IN ('expediee', 'annulee'))
+          OR (OLD.statut = 'expediee'   AND NEW.statut = 'livree') ) THEN
+      SET v_msg = CONCAT('Transition de statut interdite : ', OLD.statut, ' → ', NEW.statut);
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
   END IF;
 END$$
@@ -113,22 +120,23 @@ BEGIN
 END$$
 
 -- ---------------------------------------------------------------------
--- Traçabilité : chaque mouvement de stock et chaque changement de prix
--- est enregistré. Le motif vient de la variable de session @motif_stock
--- positionnée par les procédures / triggers ci-dessus.
+-- Traçabilité : chaque changement de stock ou de prix est enregistré dans
+-- la table unique historique_produits. Le motif d'un mouvement de stock
+-- vient de la variable de session @motif_stock, positionnée par les
+-- procédures et triggers ci-dessus.
 -- ---------------------------------------------------------------------
 CREATE TRIGGER trg_produits_after_update
 AFTER UPDATE ON produits
 FOR EACH ROW
 BEGIN
   IF NEW.stock <> OLD.stock THEN
-    INSERT INTO historique_stock (id_produit, ancien_stock, nouveau_stock, motif)
-    VALUES (NEW.id_produit, OLD.stock, NEW.stock, COALESCE(@motif_stock, 'Ajustement manuel'));
+    INSERT INTO historique_produits (id_produit, type_modification, ancienne_valeur, nouvelle_valeur, motif)
+    VALUES (NEW.id_produit, 'stock', OLD.stock, NEW.stock, COALESCE(@motif_stock, 'Ajustement manuel'));
   END IF;
 
   IF NEW.prix <> OLD.prix THEN
-    INSERT INTO journal_prix (id_produit, ancien_prix, nouveau_prix)
-    VALUES (NEW.id_produit, OLD.prix, NEW.prix);
+    INSERT INTO historique_produits (id_produit, type_modification, ancienne_valeur, nouvelle_valeur, motif)
+    VALUES (NEW.id_produit, 'prix', OLD.prix, NEW.prix, 'Changement de prix');
   END IF;
 END$$
 

@@ -175,7 +175,7 @@ BEGIN
 
     SELECT COUNT(DISTINCT c.id_commande),
            COALESCE(SUM(d.quantite), 0),
-           COALESCE(SUM(d.quantite * d.prix_unitaire), 0)
+           COALESCE(SUM(d.quantite * prixALaDate(d.id_produit, c.date_commande)), 0)
       INTO v_commandes, v_articles, v_ca
       FROM details_commandes d
       JOIN commandes c ON c.id_commande = d.id_commande

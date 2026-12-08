@@ -38,6 +38,7 @@ Comptes de démonstration :
 | Admin | admin@boutique.test | Admin123! |
 | Client | alice.martin@mail.test | Client123! |
 | Client | karim.benali@mail.test | Client123! |
+| Client | sofia.martin@mail.test | Client123! (partage l'adresse d'Alice) |
 
 ## Structure
 
@@ -67,9 +68,9 @@ docs/               MCD, MLD, dictionnaire de données, UML, maquettes
 
 | Étape | Réalisation |
 |---|---|
-| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, adresses, categories, produits, commandes, details_commandes, paiements, livraisons, historique_stock, journal_prix |
-| 4. Procédures et fonctions | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et d'autres en bonus |
-| 5. Triggers | décrémentation du stock à la commande (demandé), plus 5 triggers bonus : contrôle du stock, prix figé, transitions de statut, remise en stock à l'annulation, journal des prix, interdiction de supprimer un produit déjà commandé |
+| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, adresses, utilisateurs_adresses (adresses partagées, n-n), categories, produits, commandes, details_commandes, paiements, livraisons, historique_produits (historique unique stock et prix) |
+| 4. Procédures et fonctions | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et d'autres en bonus : `prixALaDate` (prix payé retrouvé dans l'historique), `expedierCommande`, `confirmerLivraison`, `rechercherProduits`, gestion du carnet d'adresses |
+| 5. Triggers | décrémentation du stock à la commande (demandé), plus 5 triggers bonus : contrôle du stock avec verrou, recalcul du total, transitions de statut contrôlées, remise en stock à l'annulation, historique des produits, interdiction de supprimer un produit déjà commandé |
 | 6. Curseurs | `afficherProduitsCategorie` (demandé), plus `alerteStockFaible` et `rapportVentesMensuel` |
 | 7. Rôles et privilèges | `role_admin`, `role_client`, `role_backup`. Privilèges au niveau colonne. `REVOKE DELETE` sur les commandes |
 | 8. Sécurité | Les clients n'ont **aucun accès direct aux tables** : seulement des vues et des procédures. Vue `v_paiements_securises`. Requêtes préparées partout. Pas de numéro de carte stocké |
