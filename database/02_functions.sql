@@ -77,4 +77,19 @@ BEGIN
   RETURN v_nb;
 END$$
 
+-- noteMoyenne : moyenne des avis d'un produit, arrondie à 1 décimale ;
+-- NULL si le produit n'a encore aucun avis
+CREATE FUNCTION noteMoyenne(p_id_produit INT UNSIGNED)
+RETURNS DECIMAL(2,1)
+READS SQL DATA
+BEGIN
+  DECLARE v_moyenne DECIMAL(2,1);
+
+  SELECT ROUND(AVG(note), 1) INTO v_moyenne
+    FROM avis
+   WHERE id_produit = p_id_produit;
+
+  RETURN v_moyenne;
+END$$
+
 DELIMITER ;
