@@ -30,7 +30,9 @@ GRANT SELECT ON ecommerce.v_categories TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.inscrireUtilisateur        TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.obtenirUtilisateurParEmail TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.afficherProduitsCategorie  TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.rechercherProduits         TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.ajouterAdresse             TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.retirerAdresse             TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.mesAdresses                TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.passerCommande             TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.enregistrerPaiement        TO role_client;
@@ -48,9 +50,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ecommerce.produits          TO role_admi
 GRANT SELECT, INSERT, UPDATE, DELETE ON ecommerce.commandes         TO role_admin;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ecommerce.details_commandes TO role_admin;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ecommerce.livraisons        TO role_admin;
-GRANT SELECT                         ON ecommerce.adresses          TO role_admin;
-GRANT SELECT                         ON ecommerce.historique_stock  TO role_admin;
-GRANT SELECT                         ON ecommerce.journal_prix      TO role_admin;
+GRANT SELECT                         ON ecommerce.adresses              TO role_admin;
+GRANT SELECT                         ON ecommerce.utilisateurs_adresses TO role_admin;
+GRANT SELECT                         ON ecommerce.historique_produits   TO role_admin;
 
 -- Utilisateurs : privilèges au niveau COLONNE. L'admin peut changer le rôle
 -- ou désactiver un compte, mais ne peut pas lire le hash du mot de passe.

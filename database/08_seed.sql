@@ -6,6 +6,7 @@
 --   admin@boutique.test      / Admin123!
 --   alice.martin@mail.test   / Client123!
 --   karim.benali@mail.test   / Client123!
+--   sofia.martin@mail.test   / Client123!   (partage l'adresse d'Alice)
 -- =====================================================================
 USE ecommerce;
 SET NAMES utf8mb4;
@@ -140,12 +141,20 @@ INSERT INTO produits (id_categorie, nom, description, prix, stock) VALUES
 INSERT INTO utilisateurs (id_utilisateur, nom, prenom, email, mot_de_passe_hash, telephone, role) VALUES
  (1, 'Admin',  'Boutique', 'admin@boutique.test',    '$2y$12$LMqekYioiZkYHmtUG28aFuIqVcL/eYP9zfejanxKW3IJ6mJty7gZ6', NULL,         'admin'),
  (2, 'Martin', 'Alice',    'alice.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', '0601020304', 'client'),
- (3, 'Benali', 'Karim',    'karim.benali@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', '0605060708', 'client');
+ (3, 'Benali', 'Karim',    'karim.benali@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', '0605060708', 'client'),
+ (4, 'Martin', 'Sofia',    'sofia.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', NULL,         'client');
 
-INSERT INTO adresses (id_adresse, id_utilisateur, libelle, rue, code_postal, ville, par_defaut) VALUES
- (1, 2, 'Domicile', '12 rue de la République', '69002', 'Lyon',      TRUE),
- (2, 2, 'Travail',  '5 place Bellecour',       '69002', 'Lyon',      FALSE),
- (3, 3, 'Domicile', '48 avenue Jean Jaurès',   '69007', 'Lyon',      TRUE);
+INSERT INTO adresses (id_adresse, rue, code_postal, ville) VALUES
+ (1, '12 rue de la République', '69002', 'Lyon'),
+ (2, '5 place Bellecour',       '69002', 'Lyon'),
+ (3, '48 avenue Jean Jaurès',   '69007', 'Lyon');
+
+-- Carnet d'adresses : l'adresse 1 est partagée par Alice et Sofia (même foyer)
+INSERT INTO utilisateurs_adresses (id_utilisateur, id_adresse, libelle, par_defaut) VALUES
+ (2, 1, 'Domicile', TRUE),
+ (2, 2, 'Travail',  FALSE),
+ (3, 3, 'Domicile', TRUE),
+ (4, 1, 'Domicile', TRUE);
 
 -- ---------------------------------------------------------------------
 -- Commandes de démonstration, passées via les procédures
@@ -156,10 +165,7 @@ CALL enregistrerPaiement(@c1, 'carte', 'tok_demo_0001', '4242', 'Alice Martin');
 
 CALL passerCommande(3, 3, '[{"id_produit": 21, "quantite": 1}, {"id_produit": 71, "quantite": 1}, {"id_produit": 76, "quantite": 3}]', @c2);
 CALL enregistrerPaiement(@c2, 'paypal', 'pp_demo_0002', NULL, 'Karim Benali');
-UPDATE commandes  SET statut = 'expediee' WHERE id_commande = @c2;
-UPDATE livraisons SET statut = 'expediee', transporteur = 'Colissimo',
-                      numero_suivi = '6A12345678901', date_expedition = NOW()
- WHERE id_commande = @c2;
+CALL expedierCommande(@c2, 'Colissimo', '6A12345678901');   -- commande ET livraison passent à « expediee »
 
 CALL passerCommande(2, 2, '[{"id_produit": 11, "quantite": 1}]', @c3);
 CALL annulerCommande(@c3, 2);   -- => le PC est remis en stock par trigger
