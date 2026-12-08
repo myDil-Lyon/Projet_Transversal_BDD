@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Dépendances
+/vendor/
+
+# Sauvegardes et exports générés
+/backups/
+/exports/
+*.sql.gz
+*.csv
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
