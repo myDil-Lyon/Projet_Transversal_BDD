@@ -1,0 +1,201 @@
+# Dictionnaire de données
+
+**Base :** `ecommerce`. **SGBD :** MySQL 8.4. **Moteur :** InnoDB. **Encodage :** utf8mb4 (`utf8mb4_0900_ai_ci`).
+
+**Légende des contraintes**
+- **PK** : clé primaire
+- **FK** : clé étrangère
+- **UK** : unique
+- **NN** : NOT NULL
+- **AI** : AUTO_INCREMENT
+- **DEF** : valeur par défaut
+- **CK** : CHECK
+
+## 1. `utilisateurs`
+Comptes de la boutique : administrateurs et clients.
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_utilisateur | INT UNSIGNED | PK, AI | Identifiant de l'utilisateur | 2 |
+| nom | VARCHAR(100) | NN | Nom de famille | Martin |
+| prenom | VARCHAR(100) | NN | Prénom | Alice |
+| email | VARCHAR(255) | NN, UK | Identifiant de connexion, stocké en minuscules | alice.martin@mail.test |
+| mot_de_passe_hash | VARCHAR(255) | NN | Empreinte bcrypt du mot de passe (`password_hash` en PHP). Jamais en clair. | $2y$12$R3BL… |
+| telephone | VARCHAR(20) | — | Numéro de téléphone | 0601020304 |
+| role | ENUM('admin','client') | NN, DEF 'client' | Rôle applicatif | client |
+| actif | BOOLEAN | NN, DEF TRUE | FALSE = compte désactivé (RG4) | 1 |
+| date_creation | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date d'inscription | 2026-12-08 10:44:42 |
+
+## 2. `adresses`
+Adresses de livraison d'un utilisateur.
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_adresse | INT UNSIGNED | PK, AI | Identifiant de l'adresse | 1 |
+| id_utilisateur | INT UNSIGNED | NN, FK → utilisateurs (CASCADE) | Propriétaire de l'adresse | 2 |
+| libelle | VARCHAR(50) | NN, DEF 'Domicile' | Nom donné par le client | Travail |
+| rue | VARCHAR(255) | NN | Numéro et voie | 12 rue de la République |
+| code_postal | VARCHAR(10) | NN | Code postal. En texte, pour garder le zéro initial (01000). | 69002 |
+| ville | VARCHAR(100) | NN | Ville | Lyon |
+| pays | VARCHAR(100) | NN, DEF 'France' | Pays | France |
+| par_defaut | BOOLEAN | NN, DEF FALSE | Adresse proposée par défaut. La première adresse saisie l'est automatiquement. | 1 |
+
+## 3. `categories`
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_categorie | INT UNSIGNED | PK, AI | Identifiant de la catégorie | 2 |
+| nom | VARCHAR(100) | NN, UK | Nom affiché | Informatique |
+| description | VARCHAR(500) | — | Texte de présentation | Ordinateurs portables… |
+
+## 4. `produits`
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_produit | INT UNSIGNED | PK, AI | Identifiant du produit | 11 |
+| id_categorie | INT UNSIGNED | NN, FK → categories (RESTRICT) | Catégorie du produit | 2 |
+| nom | VARCHAR(150) | NN | Nom commercial | PC portable Studio 15 |
+| description | TEXT | — | Description détaillée | Intel Core i5, 16 Go RAM… |
+| prix | DECIMAL(10,2) | NN, CK ≥ 0 | Prix TTC actuel en euros | 749.00 |
+| stock | INT | NN, DEF 0, CK ≥ 0 | Quantité disponible | 20 |
+| image_url | VARCHAR(255) | — | Chemin de l'image | /img/produits/11.jpg |
+| actif | BOOLEAN | NN, DEF TRUE | FALSE = retiré de la vente (RG7) | 1 |
+| date_ajout | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date de mise en catalogue | 2026-12-08 10:44:42 |
+
+Index : `idx_produits_categorie (id_categorie, actif)`, pour l'affichage du catalogue.
+
+## 5. `commandes`
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_commande | INT UNSIGNED | PK, AI | Numéro de commande | 1 |
+| id_utilisateur | INT UNSIGNED | NN, FK → utilisateurs (RESTRICT) | Client | 2 |
+| id_adresse_livraison | INT UNSIGNED | NN, FK → adresses (RESTRICT) | Adresse de livraison. Elle doit appartenir au client (RG11). | 1 |
+| date_commande | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date et heure de la commande | 2026-12-08 10:44:42 |
+| statut | ENUM('en_attente','payee','expediee','livree','annulee') | NN, DEF 'en_attente' | État de la commande (RG14) | payee |
+| montant_total | DECIMAL(10,2) | NN, DEF 0 | Total TTC. **Calculé par trigger**, ne pas saisir. | 628.80 |
+
+Index : `idx_commandes_date (date_commande)` et `idx_commandes_statut (statut)`.
+
+## 6. `details_commandes`
+Lignes de commande. Correspond à l'association CONTENIR du MCD.
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_detail | INT UNSIGNED | PK, AI | Identifiant de la ligne | 1 |
+| id_commande | INT UNSIGNED | NN, FK → commandes (CASCADE) | Commande concernée | 1 |
+| id_produit | INT UNSIGNED | NN, FK → produits (RESTRICT) | Produit commandé | 5 |
+| quantite | INT | NN, CK > 0 | Quantité commandée | 2 |
+| prix_unitaire | DECIMAL(10,2) | NN | Prix au moment de l'achat. **Copié par trigger** depuis `produits.prix` (RG10). | 14.90 |
+
+Contrainte : `UK (id_commande, id_produit)`. Un produit apparaît une seule fois par commande.
+
+## 7. `paiements`
+Données sensibles. Pas d'accès direct : la lecture passe par la vue `v_paiements_securises`.
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_paiement | INT UNSIGNED | PK, AI | Identifiant du paiement | 1 |
+| id_commande | INT UNSIGNED | NN, UK, FK → commandes (RESTRICT) | Commande réglée. Un seul paiement par commande. | 1 |
+| montant | DECIMAL(10,2) | NN | Montant encaissé, égal à `totalCommande()` | 628.80 |
+| methode | ENUM('carte','paypal','virement') | NN | Moyen de paiement | carte |
+| statut | ENUM('en_attente','accepte','refuse','rembourse') | NN, DEF 'en_attente' | État du paiement (RG17) | accepte |
+| jeton_paiement | VARCHAR(255) | — | Référence fournie par le prestataire (Stripe, PayPal) | tok_demo_0001 |
+| carte_4_derniers | CHAR(4) | — | 4 derniers chiffres de la carte. Les seules données de carte conservées (RG16). | 4242 |
+| titulaire | VARCHAR(150) | — | Nom du titulaire | Alice Martin |
+| date_paiement | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date du paiement | 2026-12-08 10:44:42 |
+
+## 8. `livraisons`
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_livraison | INT UNSIGNED | PK, AI | Identifiant de la livraison | 2 |
+| id_commande | INT UNSIGNED | NN, UK, FK → commandes (CASCADE) | Commande livrée | 2 |
+| transporteur | VARCHAR(100) | — | Nom du transporteur | Colissimo |
+| numero_suivi | VARCHAR(100) | — | Numéro de suivi du colis | 6A12345678901 |
+| statut | ENUM('en_preparation','expediee','en_transit','livree') | NN, DEF 'en_preparation' | État de la livraison | expediee |
+| date_expedition | DATETIME | — | Date d'envoi | 2026-12-08 10:44:42 |
+| date_livraison | DATETIME | — | Date de réception | NULL |
+
+## 9. `historique_stock`
+Alimentée **uniquement par trigger** (RG19).
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_historique | INT UNSIGNED | PK, AI | Identifiant du mouvement | 6 |
+| id_produit | INT UNSIGNED | NN, FK → produits (CASCADE) | Produit concerné | 11 |
+| ancien_stock | INT | NN | Stock avant le mouvement | 20 |
+| nouveau_stock | INT | NN | Stock après le mouvement | 19 |
+| motif | VARCHAR(255) | NN | Origine du mouvement | Commande #3 |
+| date_mouvement | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date du mouvement | 2026-12-08 10:44:42 |
+
+## 10. `journal_prix`
+Alimentée **uniquement par trigger** (RG20).
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_journal | INT UNSIGNED | PK, AI | Identifiant | 1 |
+| id_produit | INT UNSIGNED | NN, FK → produits (CASCADE) | Produit concerné | 101 |
+| ancien_prix | DECIMAL(10,2) | NN | Prix avant la modification | 10.00 |
+| nouveau_prix | DECIMAL(10,2) | NN | Prix après la modification | 12.50 |
+| date_modification | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date de la modification | 2026-12-08 10:45:13 |
+
+---
+
+## 11. Vues
+
+| Vue | Contenu | Données masquées | Accès |
+|---|---|---|---|
+| v_catalogue | Produits actifs avec le nom de leur catégorie | Produits désactivés | client, admin |
+| v_categories | Catégories avec leur nombre de produits actifs | — | client, admin |
+| v_utilisateurs | Comptes utilisateurs | `mot_de_passe_hash` | admin |
+| v_paiements_securises | Paiements, carte affichée `**** **** **** 4242` | `jeton_paiement`, `titulaire` | admin |
+| v_commandes | Commandes avec client, livraison et adresse | — | admin (le client passe par `mesCommandes`) |
+| v_details_commandes | Lignes de commande avec le nom du produit et le sous-total | — | admin |
+
+## 12. Fonctions
+
+| Fonction | Paramètres | Retour | Rôle |
+|---|---|---|---|
+| totalCommande | id_commande | DECIMAL(10,2) | Somme de `quantite × prix_unitaire` des lignes |
+| stockDisponible | id_produit | INT | Stock du produit, ou -1 si le produit n'existe pas |
+| nbCommandesClient | id_utilisateur | INT | Nombre de commandes non annulées du client |
+
+## 13. Procédures stockées
+
+| Procédure | Paramètres d'entrée | Sortie | Rôle | Accès |
+|---|---|---|---|---|
+| ajouterProduit | catégorie, nom, description, prix, stock, image | id_produit | Contrôle les valeurs, puis crée le produit | admin |
+| passerCommande | id_utilisateur, id_adresse, articles (JSON) | id_commande | Crée la commande en transaction (tout ou rien) | client |
+| enregistrerPaiement | id_commande, méthode, jeton, 4 derniers chiffres, titulaire | — | Enregistre le paiement et passe la commande à `payee` | client |
+| annulerCommande | id_commande, id_utilisateur (NULL = admin) | — | Annule la commande. La remise en stock est faite par trigger. | client, admin |
+| inscrireUtilisateur | nom, prénom, email, hash | id_utilisateur | Crée un compte client | client |
+| obtenirUtilisateurParEmail | email | jeu de résultats | Données nécessaires à la connexion | client |
+| ajouterAdresse | id_utilisateur, libellé, rue, CP, ville, pays | id_adresse | Ajoute une adresse | client |
+| mesAdresses | id_utilisateur | jeu de résultats | Adresses du client | client |
+| mesCommandes | id_utilisateur | jeu de résultats | Historique des commandes du client | client |
+| detailCommande | id_commande, id_utilisateur | jeu de résultats | Lignes d'une commande, si elle appartient au client | client, admin |
+| exporterCommandesCSV | date de début, date de fin | nom du fichier | Export CSV côté serveur (`INTO OUTFILE`) | admin |
+| rapportDetailsCommandes | date de début, date de fin | jeu de résultats | Données de l'export ; le CSV est généré par PHP | admin |
+| afficherProduitsCategorie *(curseur)* | id_categorie | jeu de résultats | Produits d'une catégorie avec rang, prix formaté et disponibilité | client, admin |
+| alerteStockFaible *(curseur)* | seuil | jeu de résultats | Produits sous le seuil, avec la quantité à recommander | admin |
+| rapportVentesMensuel *(curseur)* | année, mois | jeu de résultats | Chiffre d'affaires et articles vendus par catégorie | admin |
+
+## 14. Déclencheurs (triggers)
+
+| Trigger | Table | Moment | Règle | Action |
+|---|---|---|---|---|
+| trg_details_before_insert | details_commandes | BEFORE INSERT | RG10, RG12 | Vérifie que la commande est modifiable, que le produit est actif et que le stock suffit (avec verrou `FOR UPDATE`). Copie le prix du produit. |
+| trg_details_after_insert | details_commandes | AFTER INSERT | RG13 | **Décrémente le stock** et recalcule `montant_total`. |
+| trg_commandes_before_update | commandes | BEFORE UPDATE | RG14 | Refuse les changements de statut interdits. |
+| trg_commandes_after_update | commandes | AFTER UPDATE | RG13, RG17 | Annulation : remet les produits en stock et rembourse le paiement. |
+| trg_produits_after_update | produits | AFTER UPDATE | RG19, RG20 | Historise les changements de stock et de prix. |
+| trg_produits_before_delete | produits | BEFORE DELETE | RG7 | Refuse la suppression d'un produit déjà commandé. |
+
+## 15. Rôles et comptes MySQL
+
+| Rôle | Compte | Privilèges |
+|---|---|---|
+| role_client | app_client | `SELECT` sur v_catalogue et v_categories ; `EXECUTE` sur les procédures client. **Aucun accès direct aux tables.** |
+| role_admin | app_admin | `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur categories, produits, commandes, details_commandes et livraisons. `SELECT` sur adresses, historique_stock et journal_prix. Sur utilisateurs : uniquement `SELECT (id_utilisateur)` et `UPDATE (role, actif)`. Lecture des vues. `EXECUTE` sur toutes les routines. `REVOKE DELETE` sur commandes et details_commandes. |
+| role_backup | ecommerce_backup | `SELECT`, `SHOW VIEW`, `TRIGGER`, `LOCK TABLES`, `EVENT`, `PROCESS`, `SHOW_ROUTINE` (pour `mysqldump`) |
