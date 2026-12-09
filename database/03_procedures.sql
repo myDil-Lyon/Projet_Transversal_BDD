@@ -179,6 +179,12 @@ CREATE PROCEDURE annulerCommande(
   IN p_id_utilisateur INT UNSIGNED
 )
 BEGIN
+  -- NULL (= toutes les commandes) est réservé à l'administration : un client
+  -- qui appellerait la procédure directement ne doit pas agir sur les autres.
+  IF p_id_utilisateur IS NULL AND SUBSTRING_INDEX(USER(), '@', 1) NOT IN ('app_admin', 'root') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Identifiant de client obligatoire';
+  END IF;
+
   UPDATE commandes
      SET statut = 'annulee'
    WHERE id_commande = p_id_commande
@@ -407,6 +413,12 @@ CREATE PROCEDURE detailCommande(
   IN p_id_utilisateur INT UNSIGNED     -- NULL pour un admin
 )
 BEGIN
+  -- NULL (= toutes les commandes) est réservé à l'administration : un client
+  -- qui appellerait la procédure directement ne doit pas agir sur les autres.
+  IF p_id_utilisateur IS NULL AND SUBSTRING_INDEX(USER(), '@', 1) NOT IN ('app_admin', 'root') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Identifiant de client obligatoire';
+  END IF;
+
   IF NOT EXISTS (SELECT 1 FROM commandes
                   WHERE id_commande = p_id_commande
                     AND (p_id_utilisateur IS NULL OR id_utilisateur = p_id_utilisateur)) THEN

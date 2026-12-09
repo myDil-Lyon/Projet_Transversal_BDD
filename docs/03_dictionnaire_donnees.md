@@ -187,7 +187,7 @@ La clé composée garantit un seul avis par client et par produit. Le trigger `t
 | rechercherProduits | terme | jeu de résultats | Recherche dans le nom, la description et la catégorie des produits actifs | client, admin |
 | passerCommande | id_utilisateur, id_adresse, articles (JSON) | id_commande | Crée la commande en transaction (tout ou rien) | client |
 | enregistrerPaiement | id_commande, méthode, jeton, 4 derniers chiffres, titulaire | — | Enregistre le paiement et passe la commande à `payee` | client |
-| annulerCommande | id_commande, id_utilisateur (NULL = admin) | — | Annule la commande. La remise en stock est faite par trigger. | client, admin |
+| annulerCommande | id_commande, id_utilisateur (NULL = admin) | — | Annule la commande. La remise en stock est faite par trigger. NULL est refusé pour un client. | client, admin |
 | expedierCommande | id_commande, transporteur, numéro de suivi | — | Passe la commande **et** sa livraison à `expediee`, en transaction (RG20) | admin |
 | confirmerLivraison | id_commande | — | Passe la commande **et** sa livraison à `livree`, en transaction (RG20) | admin |
 | inscrireUtilisateur | nom, prénom, email, hash | id_utilisateur | Crée un compte client | client |
@@ -200,7 +200,7 @@ La clé composée garantit un seul avis par client et par produit. Le trigger `t
 | definirAdresseParDefaut | id_utilisateur, id_adresse | — | Rend cette adresse par défaut et retire ce statut aux autres adresses du client, en transaction | client |
 | mesAdresses | id_utilisateur | jeu de résultats | Carnet d'adresses du client | client |
 | mesCommandes | id_utilisateur | jeu de résultats | Historique des commandes du client | client |
-| detailCommande | id_commande, id_utilisateur | jeu de résultats | Lignes d'une commande, si elle appartient au client | client, admin |
+| detailCommande | id_commande, id_utilisateur | jeu de résultats | Lignes d'une commande, si elle appartient au client (NULL réservé à l'admin) | client, admin |
 | exporterCommandesCSV | date de début, date de fin | nom du fichier | Export CSV côté serveur (`INTO OUTFILE`) | admin |
 | rapportDetailsCommandes | date de début, date de fin | jeu de résultats | Données de l'export ; le CSV est généré par PHP | admin |
 | reapprovisionnerProduit | id_produit, quantité, motif | — | Ajoute du stock ; le motif est écrit dans `historique_produits` | admin |
