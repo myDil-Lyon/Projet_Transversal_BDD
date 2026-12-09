@@ -7,12 +7,15 @@
 USE ecommerce;
 SET NAMES utf8mb4;
 
--- Catalogue public : produits actifs uniquement
+-- Catalogue public : produits actifs uniquement, avec leur note moyenne
 CREATE OR REPLACE VIEW v_catalogue AS
 SELECT p.id_produit, p.nom, p.description, p.prix, p.stock, p.image_url,
-       c.id_categorie, c.nom AS categorie
+       c.id_categorie, c.nom AS categorie,
+       ROUND(av.moyenne, 1) AS note_moyenne, COALESCE(av.nb_avis, 0) AS nb_avis
   FROM produits p
   JOIN categories c ON c.id_categorie = p.id_categorie
+  LEFT JOIN (SELECT id_produit, AVG(note) AS moyenne, COUNT(*) AS nb_avis
+               FROM avis GROUP BY id_produit) av ON av.id_produit = p.id_produit
  WHERE p.actif = TRUE;
 
 CREATE OR REPLACE VIEW v_categories AS

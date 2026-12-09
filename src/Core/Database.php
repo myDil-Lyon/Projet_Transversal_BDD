@@ -4,22 +4,30 @@ declare(strict_types=1);
 namespace App\Core;
 
 use PDO;
+use PDOException;
+use PDOStatement;
 
 /**
- * Deux connexions distinctes, une par rôle MySQL :
+ * Accès à MySQL. Deux connexions distinctes, une par rôle MySQL :
  *   - 'client' : compte app_client (vues du catalogue + procédures autorisées)
  *   - 'admin'  : compte app_admin  (back-office)
  * Le principe du moindre privilège est donc appliqué jusque dans MySQL.
+ *
+ * Toutes les requêtes sont préparées : aucune valeur n'est concaténée.
+ * Une erreur SIGNAL 45000 de la base devient une ErreurMetier.
  */
 final class Database
 {
+    public const CLIENT = 'client';
+    public const ADMIN  = 'admin';
+
     /** @var array<string, PDO> */
     private static array $connexions = [];
 
-    public static function connexion(string $role = 'client'): PDO
+    public static function connexion(string $role = self::CLIENT): PDO
     {
         if (!isset(self::$connexions[$role])) {
-            $prefixe = $role === 'admin' ? 'DB_ADMIN' : 'DB_CLIENT';
+            $prefixe = $role === self::ADMIN ? 'DB_ADMIN' : 'DB_CLIENT';
             $dsn = sprintf(
                 'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
                 Config::get('DB_HOST', 'localhost'),
@@ -36,19 +44,96 @@ final class Database
     }
 
     /**
-     * Appelle une procédure stockée avec des paramètres liés (anti-injection)
-     * et renvoie le premier jeu de résultats.
+     * Appelle une procédure stockée et renvoie son premier jeu de résultats.
+     *
+     * @param list<mixed> $params
+     * @return list<array<string, mixed>>
      */
-    public static function appeler(string $procedure, array $params = [], string $role = 'client'): array
+    public static function appeler(string $procedure, array $params = [], string $role = self::CLIENT): array
+    {
+        $stmt = self::executer(self::sqlAppel($procedure, count($params)), $params, $role);
+        $lignes = $stmt->columnCount() > 0 ? $stmt->fetchAll() : [];
+        $stmt->closeCursor();   // libère les jeux de résultats suivants du CALL
+        return $lignes;
+    }
+
+    /**
+     * Appelle une procédure qui a un paramètre OUT (toujours le dernier)
+     * et renvoie sa valeur.
+     *
+     * @param list<mixed> $params paramètres IN
+     */
+    public static function appelerAvecSortie(string $procedure, array $params, string $role = self::CLIENT): mixed
+    {
+        $marqueurs = implode(', ', [...array_fill(0, count($params), '?'), '@sortie']);
+        self::verifierNom($procedure);
+        self::executer("CALL {$procedure}({$marqueurs})", $params, $role)->closeCursor();
+        return self::connexion($role)->query('SELECT @sortie')->fetchColumn();
+    }
+
+    /**
+     * Requête SELECT : toutes les lignes.
+     *
+     * @param list<mixed> $params
+     * @return list<array<string, mixed>>
+     */
+    public static function lignes(string $sql, array $params = [], string $role = self::CLIENT): array
+    {
+        return self::executer($sql, $params, $role)->fetchAll();
+    }
+
+    /** Requête SELECT : la première ligne, ou null. */
+    public static function ligne(string $sql, array $params = [], string $role = self::CLIENT): ?array
+    {
+        return self::executer($sql, $params, $role)->fetch() ?: null;
+    }
+
+    /** INSERT, UPDATE ou DELETE : renvoie le nombre de lignes touchées. */
+    public static function modifier(string $sql, array $params = [], string $role = self::ADMIN): int
+    {
+        return self::executer($sql, $params, $role)->rowCount();
+    }
+
+    public static function dernierId(string $role = self::ADMIN): int
+    {
+        return (int) self::connexion($role)->lastInsertId();
+    }
+
+    private static function executer(string $sql, array $params, string $role): PDOStatement
+    {
+        try {
+            $stmt = self::connexion($role)->prepare($sql);
+            $stmt->execute(array_values($params));
+            return $stmt;
+        } catch (PDOException $e) {
+            throw self::traduire($e);
+        }
+    }
+
+    /** Erreur métier de la base => message lisible ; le reste reste technique. */
+    private static function traduire(PDOException $e): \Throwable
+    {
+        $etat = $e->errorInfo[0] ?? '';
+        $message = $e->errorInfo[2] ?? '';
+        if ($etat === '45000') {
+            return new ErreurMetier($message, 0, $e);
+        }
+        if ($etat === '23000' && str_contains($message, 'Duplicate')) {
+            return new ErreurMetier('Cet élément existe déjà.', 0, $e);
+        }
+        return $e;
+    }
+
+    private static function sqlAppel(string $procedure, int $nbParams): string
+    {
+        self::verifierNom($procedure);
+        return "CALL {$procedure}(" . implode(', ', array_fill(0, $nbParams, '?')) . ')';
+    }
+
+    private static function verifierNom(string $procedure): void
     {
         if (!preg_match('/^[A-Za-z_]+$/', $procedure)) {
             throw new \InvalidArgumentException('Nom de procédure invalide');
         }
-        $marqueurs = implode(', ', array_fill(0, count($params), '?'));
-        $stmt = self::connexion($role)->prepare("CALL {$procedure}({$marqueurs})");
-        $stmt->execute(array_values($params));
-        $lignes = $stmt->columnCount() > 0 ? $stmt->fetchAll() : [];
-        $stmt->closeCursor();   // libère les jeux de résultats suivants du CALL
-        return $lignes;
     }
 }

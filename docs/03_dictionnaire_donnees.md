@@ -142,13 +142,27 @@ Historique unique des changements de stock et de prix. Alimentée **uniquement p
 
 Index : `idx_historique_produit (id_produit, type_modification, date_modification)`, utilisé par `prixALaDate()`.
 
+## 10 bis. `avis`
+
+Table issue de l'association n-n NOTER entre UTILISATEUR et PRODUIT (RG22).
+
+| Colonne | Type | Contraintes | Description | Exemple |
+|---|---|---|---|---|
+| id_utilisateur | INT UNSIGNED | PK, FK → utilisateurs (CASCADE) | Auteur de l'avis | 2 |
+| id_produit | INT UNSIGNED | PK, FK → produits (CASCADE) | Produit noté | 3 |
+| note | TINYINT UNSIGNED | NN, CK entre 1 et 5 | Note donnée au produit | 5 |
+| commentaire | VARCHAR(1000) | — | Commentaire facultatif | Très bonne tablette… |
+| date_avis | DATETIME | NN, DEF CURRENT_TIMESTAMP | Date de l'avis ou de sa dernière modification | 2026-12-08 17:17:51 |
+
+La clé composée garantit un seul avis par client et par produit. Le trigger `trg_avis_before_insert` n'accepte un avis que si le client a reçu le produit. Index : `idx_avis_produit (id_produit, date_avis)`, pour afficher les avis d'un produit.
+
 ---
 
 ## 11. Vues
 
 | Vue | Contenu | Données masquées | Accès |
 |---|---|---|---|
-| v_catalogue | Produits actifs avec le nom de leur catégorie | Produits désactivés | client, admin |
+| v_catalogue | Produits actifs avec le nom de leur catégorie, leur note moyenne (`note_moyenne`) et leur nombre d'avis (`nb_avis`) | Produits désactivés | client, admin |
 | v_categories | Catégories avec leur nombre de produits actifs | — | client, admin |
 | v_utilisateurs | Comptes utilisateurs | `mot_de_passe_hash` | admin |
 | v_paiements_securises | Paiements, carte affichée `**** **** **** 4242` | `jeton_paiement`, `titulaire` | admin |
@@ -163,6 +177,7 @@ Index : `idx_historique_produit (id_produit, type_modification, date_modificatio
 | totalCommande | id_commande | DECIMAL(10,2) | Somme de `quantite × prixALaDate(produit, date de la commande)` |
 | stockDisponible | id_produit | INT | Stock du produit, ou -1 si le produit n'existe pas |
 | nbCommandesClient | id_utilisateur | INT | Nombre de commandes non annulées du client |
+| noteMoyenne | id_produit | DECIMAL(2,1) | Moyenne des avis du produit, arrondie à une décimale ; NULL sans avis |
 
 ## 13. Procédures stockées
 
@@ -177,13 +192,23 @@ Index : `idx_historique_produit (id_produit, type_modification, date_modificatio
 | confirmerLivraison | id_commande | — | Passe la commande **et** sa livraison à `livree`, en transaction (RG20) | admin |
 | inscrireUtilisateur | nom, prénom, email, hash | id_utilisateur | Crée un compte client | client |
 | obtenirUtilisateurParEmail | email | jeu de résultats | Données nécessaires à la connexion | client |
+| monProfil | id_utilisateur | jeu de résultats | Profil du client connecté (sans le hash du mot de passe) | client |
+| modifierProfil | id_utilisateur, nom, prénom, téléphone | — | Met à jour le profil ; nom et prénom obligatoires, téléphone contrôlé | client |
+| changerMotDePasse | id_utilisateur, nouveau hash | — | Remplace le hash ; refuse un mot de passe qui n'est pas haché. L'ancien mot de passe est vérifié en PHP. | client |
 | ajouterAdresse | id_utilisateur, libellé, rue, CP, ville, pays | id_adresse | Ajoute l'adresse au carnet du client ; réutilise l'adresse si elle existe déjà | client |
 | retirerAdresse | id_utilisateur, id_adresse | — | Retire l'adresse du carnet ; l'adresse reste en base | client |
+| definirAdresseParDefaut | id_utilisateur, id_adresse | — | Rend cette adresse par défaut et retire ce statut aux autres adresses du client, en transaction | client |
 | mesAdresses | id_utilisateur | jeu de résultats | Carnet d'adresses du client | client |
 | mesCommandes | id_utilisateur | jeu de résultats | Historique des commandes du client | client |
 | detailCommande | id_commande, id_utilisateur | jeu de résultats | Lignes d'une commande, si elle appartient au client | client, admin |
 | exporterCommandesCSV | date de début, date de fin | nom du fichier | Export CSV côté serveur (`INTO OUTFILE`) | admin |
 | rapportDetailsCommandes | date de début, date de fin | jeu de résultats | Données de l'export ; le CSV est généré par PHP | admin |
+| reapprovisionnerProduit | id_produit, quantité, motif | — | Ajoute du stock ; le motif est écrit dans `historique_produits` | admin |
+| modifierPrix | id_produit, nouveau prix | — | Change le prix ; l'ancien est conservé dans l'historique | admin |
+| tableauDeBord | — | jeu de résultats | Chiffre d'affaires du jour et du mois, commandes à traiter, ruptures, clients, avis | admin |
+| donnerAvis | id_utilisateur, id_produit, note, commentaire | — | Crée l'avis du client, ou le remplace s'il existe déjà (RG22) | client |
+| avisProduit | id_produit | jeu de résultats | Avis d'un produit ; l'auteur est affiché sous la forme « Alice M. » | client |
+| annulerCommandesImpayees | délai en heures | nombre de commandes annulées | Annule les commandes en attente depuis plus que le délai (RG21) ; appelée par l'événement planifié | admin |
 | afficherProduitsCategorie *(curseur)* | id_categorie | jeu de résultats | Produits d'une catégorie avec rang, prix formaté et disponibilité | client, admin |
 | alerteStockFaible *(curseur)* | seuil | jeu de résultats | Produits sous le seuil, avec la quantité à recommander | admin |
 | rapportVentesMensuel *(curseur)* | année, mois | jeu de résultats | Chiffre d'affaires et articles vendus par catégorie | admin |
@@ -198,11 +223,18 @@ Index : `idx_historique_produit (id_produit, type_modification, date_modificatio
 | trg_commandes_after_update | commandes | AFTER UPDATE | RG13, RG17 | Annulation : remet les produits en stock et rembourse le paiement. |
 | trg_produits_after_update | produits | AFTER UPDATE | RG19 | Écrit chaque changement de stock ou de prix dans `historique_produits`. |
 | trg_produits_before_delete | produits | BEFORE DELETE | RG7 | Refuse la suppression d'un produit déjà commandé. |
+| trg_avis_before_insert | avis | BEFORE INSERT | RG22 | Refuse l'avis si le client n'a aucune commande livrée contenant ce produit. |
+
+## 14 bis. Événement planifié
+
+| Événement | Fréquence | Règle | Action |
+|---|---|---|---|
+| evt_annuler_commandes_impayees | toutes les heures | RG21 | `CALL annulerCommandesImpayees(48)` : les commandes en attente depuis plus de 48 h sont annulées, et `trg_commandes_after_update` remet leurs produits en stock. |
 
 ## 15. Rôles et comptes MySQL
 
 | Rôle | Compte | Privilèges |
 |---|---|---|
 | role_client | app_client | `SELECT` sur v_catalogue et v_categories ; `EXECUTE` sur les procédures client. **Aucun accès direct aux tables.** |
-| role_admin | app_admin | `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur categories, produits, commandes, details_commandes et livraisons. `SELECT` sur adresses, utilisateurs_adresses et historique_produits. Sur utilisateurs : uniquement `SELECT (id_utilisateur)` et `UPDATE (role, actif)`. Lecture des vues. `EXECUTE` sur toutes les routines. `REVOKE DELETE` sur commandes et details_commandes. |
+| role_admin | app_admin | `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur categories, produits, commandes, details_commandes et livraisons. `SELECT` sur adresses, utilisateurs_adresses et historique_produits ; `SELECT`, `DELETE` sur avis (modération). Sur utilisateurs : uniquement `SELECT (id_utilisateur)` et `UPDATE (role, actif)`. Lecture des vues. `EXECUTE` sur toutes les routines. `REVOKE DELETE` sur commandes et details_commandes. |
 | role_backup | ecommerce_backup | `SELECT`, `SHOW VIEW`, `TRIGGER`, `LOCK TABLES`, `EVENT`, `PROCESS`, `SHOW_ROUTINE` (pour `mysqldump`) |

@@ -413,7 +413,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande introuvable';
   END IF;
 
-  SELECT produit, quantite, prix_unitaire, sous_total
+  SELECT id_produit, produit, quantite, prix_unitaire, sous_total
     FROM v_details_commandes
    WHERE id_commande = p_id_commande;
 END$$
@@ -488,6 +488,207 @@ BEGIN
    WHERE c.date_commande >= p_date_debut
      AND c.date_commande <  DATE_ADD(p_date_fin, INTERVAL 1 DAY)
    ORDER BY c.id_commande, d.id_produit;
+END$$
+
+-- =====================================================================
+-- Espace client : profil, mot de passe, adresse par défaut
+-- (le compte client n'a aucun droit sur les tables : tout passe par ici)
+-- =====================================================================
+-- monProfil : données affichées dans « Mon compte » (jamais le hash)
+CREATE PROCEDURE monProfil(IN p_id_utilisateur INT UNSIGNED)
+BEGIN
+  SELECT id_utilisateur, nom, prenom, email, telephone, role, date_creation
+    FROM utilisateurs
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+END$$
+
+CREATE PROCEDURE modifierProfil(
+  IN p_id_utilisateur INT UNSIGNED,
+  IN p_nom            VARCHAR(100),
+  IN p_prenom         VARCHAR(100),
+  IN p_telephone      VARCHAR(20)
+)
+BEGIN
+  IF TRIM(COALESCE(p_nom, '')) = '' OR TRIM(COALESCE(p_prenom, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le nom et le prénom sont obligatoires';
+  END IF;
+
+  IF NULLIF(TRIM(p_telephone), '') IS NOT NULL
+     AND TRIM(p_telephone) NOT REGEXP '^\\+?[0-9 .-]{6,20}$' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Numéro de téléphone invalide';
+  END IF;
+
+  UPDATE utilisateurs
+     SET nom = TRIM(p_nom), prenom = TRIM(p_prenom),
+         telephone = NULLIF(TRIM(p_telephone), '')
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+
+  IF ROW_COUNT() = 0 AND NOT EXISTS (SELECT 1 FROM utilisateurs
+                                      WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Utilisateur inconnu ou désactivé';
+  END IF;
+END$$
+
+-- changerMotDePasse : PHP vérifie l'ancien mot de passe (password_verify),
+-- puis envoie le NOUVEAU hash (password_hash). La base ne voit jamais de
+-- mot de passe en clair.
+CREATE PROCEDURE changerMotDePasse(
+  IN p_id_utilisateur INT UNSIGNED,
+  IN p_nouveau_hash   VARCHAR(255)
+)
+BEGIN
+  -- un hash bcrypt ou argon2 commence toujours par « $ » et fait au moins 60 caractères
+  IF p_nouveau_hash IS NULL OR LEFT(p_nouveau_hash, 1) <> '$' OR CHAR_LENGTH(p_nouveau_hash) < 60 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le mot de passe doit être envoyé haché';
+  END IF;
+
+  UPDATE utilisateurs
+     SET mot_de_passe_hash = p_nouveau_hash
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+
+  IF ROW_COUNT() = 0 AND NOT EXISTS (SELECT 1 FROM utilisateurs
+                                      WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Utilisateur inconnu ou désactivé';
+  END IF;
+END$$
+
+CREATE PROCEDURE definirAdresseParDefaut(
+  IN p_id_utilisateur INT UNSIGNED,
+  IN p_id_adresse     INT UNSIGNED
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  IF NOT EXISTS (SELECT 1 FROM utilisateurs_adresses
+                  WHERE id_utilisateur = p_id_utilisateur AND id_adresse = p_id_adresse) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Adresse introuvable';
+  END IF;
+
+  START TRANSACTION;
+  -- une seule adresse par défaut par client
+  UPDATE utilisateurs_adresses
+     SET par_defaut = (id_adresse = p_id_adresse)
+   WHERE id_utilisateur = p_id_utilisateur;
+  COMMIT;
+END$$
+
+-- =====================================================================
+-- Administration du catalogue : stock et prix modifiés par procédure,
+-- pour contrôler les valeurs et tracer un vrai motif dans l'historique
+-- =====================================================================
+CREATE PROCEDURE reapprovisionnerProduit(
+  IN p_id_produit INT UNSIGNED,
+  IN p_quantite   INT,
+  IN p_motif      VARCHAR(255)
+)
+BEGIN
+  DECLARE v_nb INT;
+
+  IF p_quantite IS NULL OR p_quantite <= 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La quantité doit être strictement positive';
+  END IF;
+
+  SET @motif_stock = COALESCE(NULLIF(TRIM(p_motif), ''), 'Réapprovisionnement');
+  UPDATE produits SET stock = stock + p_quantite WHERE id_produit = p_id_produit;
+  SET v_nb = ROW_COUNT();
+  SET @motif_stock = NULL;
+
+  IF v_nb = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Produit introuvable';
+  END IF;
+END$$
+
+CREATE PROCEDURE modifierPrix(
+  IN p_id_produit   INT UNSIGNED,
+  IN p_nouveau_prix DECIMAL(10,2)
+)
+BEGIN
+  IF p_nouveau_prix IS NULL OR p_nouveau_prix < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le prix doit être positif';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM produits WHERE id_produit = p_id_produit) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Produit introuvable';
+  END IF;
+
+  -- l'ancien prix est conservé dans historique_produits par trigger :
+  -- les commandes déjà passées gardent leur prix (prixALaDate)
+  UPDATE produits SET prix = p_nouveau_prix WHERE id_produit = p_id_produit;
+END$$
+
+-- tableauDeBord : indicateurs de la page d'accueil de l'administration
+CREATE PROCEDURE tableauDeBord()
+BEGIN
+  SELECT
+    (SELECT COALESCE(SUM(montant_total), 0) FROM commandes
+      WHERE statut IN ('payee','expediee','livree') AND DATE(date_commande) = CURDATE())          AS ca_jour,
+    (SELECT COALESCE(SUM(montant_total), 0) FROM commandes
+      WHERE statut IN ('payee','expediee','livree')
+        AND date_commande >= DATE_FORMAT(CURDATE(), '%Y-%m-01'))                                 AS ca_mois,
+    (SELECT COUNT(*) FROM commandes WHERE statut = 'en_attente')                                 AS commandes_en_attente,
+    (SELECT COUNT(*) FROM commandes WHERE statut = 'payee')                                      AS commandes_a_expedier,
+    (SELECT COUNT(*) FROM commandes WHERE statut = 'expediee')                                   AS commandes_en_livraison,
+    (SELECT COUNT(*) FROM produits WHERE actif = TRUE AND stock = 0)                             AS produits_en_rupture,
+    (SELECT COUNT(*) FROM produits WHERE actif = TRUE AND stock BETWEEN 1 AND 9)                 AS produits_stock_faible,
+    (SELECT COUNT(*) FROM utilisateurs WHERE role = 'client' AND actif = TRUE)                   AS clients_actifs,
+    (SELECT COUNT(*) FROM avis)                                                                  AS nb_avis;
+END$$
+
+-- =====================================================================
+-- Avis clients
+-- =====================================================================
+-- donnerAvis : crée l'avis, ou le remplace si le client en a déjà donné un.
+-- La règle « seulement sur un produit reçu » est contrôlée par le trigger
+-- trg_avis_before_insert (elle s'applique donc aussi hors procédure).
+CREATE PROCEDURE donnerAvis(
+  IN p_id_utilisateur INT UNSIGNED,
+  IN p_id_produit     INT UNSIGNED,
+  IN p_note           TINYINT,
+  IN p_commentaire    VARCHAR(1000)
+)
+BEGIN
+  IF p_note IS NULL OR p_note NOT BETWEEN 1 AND 5 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La note doit être comprise entre 1 et 5';
+  END IF;
+
+  INSERT INTO avis (id_utilisateur, id_produit, note, commentaire)
+  VALUES (p_id_utilisateur, p_id_produit, p_note, NULLIF(TRIM(p_commentaire), '')) AS nouvel
+  ON DUPLICATE KEY UPDATE note = nouvel.note, commentaire = nouvel.commentaire, date_avis = NOW();
+END$$
+
+-- avisProduit : avis publics d'un produit. Le nom de l'auteur est réduit
+-- au prénom et à l'initiale du nom (données personnelles).
+CREATE PROCEDURE avisProduit(IN p_id_produit INT UNSIGNED)
+BEGIN
+  SELECT CONCAT(u.prenom, ' ', LEFT(u.nom, 1), '.') AS auteur,
+         a.note, a.commentaire, DATE_FORMAT(a.date_avis, '%Y-%m-%d') AS date_avis
+    FROM avis a
+    JOIN utilisateurs u ON u.id_utilisateur = a.id_utilisateur
+   WHERE a.id_produit = p_id_produit
+   ORDER BY a.date_avis DESC;
+END$$
+
+-- =====================================================================
+-- Annulation automatique des commandes jamais payées
+-- (appelée chaque heure par l'événement evt_annuler_commandes_impayees)
+-- La remise en stock est faite par trg_commandes_after_update.
+-- =====================================================================
+CREATE PROCEDURE annulerCommandesImpayees(IN p_delai_heures INT)
+BEGIN
+  IF p_delai_heures IS NULL OR p_delai_heures < 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le délai doit être d''au moins 1 heure';
+  END IF;
+
+  UPDATE commandes
+     SET statut = 'annulee'
+   WHERE statut = 'en_attente'
+     AND date_commande < NOW(6) - INTERVAL p_delai_heures HOUR;
+
+  SELECT ROW_COUNT() AS commandes_annulees;
 END$$
 
 DELIMITER ;

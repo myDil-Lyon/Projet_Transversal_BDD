@@ -1,26 +1,77 @@
+<?php require_once __DIR__ . '/partials/icones.php'; ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($titre ?? 'Boutique') ?> · Boutique</title>
+  <meta name="description" content="Boutique en ligne : high-tech, maison, mode, sport, beauté et loisirs.">
+  <title><?= e($titre ?? 'Boutique') ?> · Comptoir</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/pages.css">
 </head>
 <body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
   <header class="entete">
-    <a class="logo" href="/">Boutique</a>
-    <nav>
-      <a href="/">Catalogue</a>
-      <a href="/panier">Panier</a>
-      <a href="/connexion">Connexion</a>
-    </nav>
+    <div class="conteneur entete__barre">
+      <a class="logo" href="/">Comptoir</a>
+
+      <nav class="entete__nav" aria-label="Navigation principale">
+        <form class="entete__recherche" method="get" action="/recherche" role="search">
+          <input type="search" name="q" placeholder="Rechercher un produit" aria-label="Rechercher un produit"
+                 value="<?= e($_GET['q'] ?? '') ?>" minlength="2" maxlength="100">
+        </form>
+        <a href="/">Catalogue</a>
+        <?php if ($utilisateurConnecte): ?>
+          <?php if (($utilisateurConnecte['role'] ?? '') === 'admin'): ?><a href="/admin">Administration</a><?php endif; ?>
+          <a href="/mon-compte">Mon compte</a>
+          <form method="post" action="/deconnexion" class="entete__deconnexion">
+            <?= champ_csrf() ?>
+            <button class="lien-bouton" type="submit">Déconnexion</button>
+          </form>
+        <?php else: ?>
+          <a href="/connexion">Connexion</a>
+        <?php endif; ?>
+        <button class="lien-panier" type="button" data-ouvrir-panier
+                aria-label="Ouvrir le panier" aria-controls="panier" aria-expanded="false">
+          <?= icone('panier') ?> Panier <span class="compteur" data-compteur-panier hidden>0</span>
+        </button>
+      </nav>
+    </div>
   </header>
 
-  <main class="contenu">
+  <main id="contenu" class="conteneur contenu">
+    <?php require __DIR__ . '/partials/flash.php'; ?>
     <?= $contenu ?>
   </main>
 
-  <footer class="pied">Projet transversal · Système de gestion des commandes en ligne</footer>
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne</p>
+    </div>
+  </footer>
+
+  <!-- Panier : panneau latéral, rempli par /js/app.js -->
+  <div class="voile" data-voile hidden></div>
+  <aside id="panier" class="tiroir" aria-label="Panier" aria-hidden="true" tabindex="-1">
+    <div class="tiroir__entete">
+      <h2>Panier</h2>
+      <button class="bouton-fermer" type="button" data-fermer-panier aria-label="Fermer le panier">×</button>
+    </div>
+    <div class="tiroir__corps" data-lignes-panier></div>
+    <div class="tiroir__pied" data-pied-panier>
+      <div class="tiroir__total"><span>Total</span><strong data-total-panier>0,00 €</strong></div>
+      <form method="post" action="/commande" data-form-commande>
+        <?= champ_csrf() ?>
+        <input type="hidden" name="panier" data-champ-panier>
+        <button class="bouton" type="submit">Passer la commande</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="notification" role="status" aria-live="polite" data-notification></div>
+
   <script src="/js/app.js" defer></script>
 </body>
 </html>

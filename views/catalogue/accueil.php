@@ -1,11 +1,14 @@
-<h1>Nos catégories</h1>
+<h1>Catalogue</h1>
+<p class="intro">Choisissez une catégorie.</p>
 
-<div class="grille">
+<ul class="liste-categories">
   <?php foreach ($categories as $c): ?>
-    <a class="carte" href="/categorie/<?= (int) $c['id_categorie'] ?>">
-      <h2><?= e($c['nom']) ?></h2>
-      <p><?= e($c['description']) ?></p>
-      <span class="badge"><?= (int) $c['nb_produits'] ?> produits</span>
-    </a>
+    <li>
+      <a href="/categorie/<?= (int) $c['id_categorie'] ?>">
+        <span class="liste-categories__nom"><?= e($c['nom']) ?></span>
+        <span class="liste-categories__desc"><?= e($c['description']) ?></span>
+        <span class="liste-categories__nb"><?= (int) $c['nb_produits'] ?> produits</span>
+      </a>
+    </li>
   <?php endforeach; ?>
-</div>
+</ul>

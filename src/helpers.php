@@ -1,0 +1,49 @@
+<?php
+declare(strict_types=1);
+
+// Fonctions utilisées dans les gabarits (views/).
+
+/** Échappement HTML (protection XSS) : à utiliser pour TOUTE donnée affichée. */
+function e(mixed $valeur): string
+{
+    return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
+}
+
+/** 1299.9 => « 1 299,90 € » */
+function euros(float|int|string|null $montant): string
+{
+    return number_format((float) $montant, 2, ',', "\u{202F}") . "\u{00A0}€";
+}
+
+/** Date au format français ; $heure = true pour ajouter l'heure. */
+function date_fr(DateTimeInterface|string|null $date, bool $heure = false): string
+{
+    if ($date === null || $date === '') {
+        return '';
+    }
+    $d = $date instanceof DateTimeInterface ? $date : new DateTimeImmutable($date);
+    return $d->format($heure ? 'd/m/Y à H\hi' : 'd/m/Y');
+}
+
+/** Champ caché du jeton CSRF, à mettre dans chaque formulaire POST. */
+function champ_csrf(): string
+{
+    return App\Core\Csrf::champ();
+}
+
+/** Valeur saisie précédemment (renvoyée après une erreur de formulaire). */
+function ancien(array $saisie, string $champ, string $defaut = ''): string
+{
+    $v = $saisie[$champ] ?? $defaut;
+    return e(is_string($v) ? $v : $defaut);
+}
+
+/** Étoiles pleines et vides pour une note sur 5. */
+function etoiles(?float $note): string
+{
+    if ($note === null) {
+        return '';
+    }
+    $pleines = (int) round($note);
+    return str_repeat('★', $pleines) . str_repeat('☆', 5 - $pleines);
+}

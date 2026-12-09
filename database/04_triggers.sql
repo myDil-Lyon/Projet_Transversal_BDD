@@ -7,6 +7,7 @@
 --  commandes          AFTER  UPDATE : annulation => remise en stock + remboursement
 --  produits           AFTER  UPDATE : historique unique (stock et prix)
 --  produits           BEFORE DELETE : interdit si le produit a déjà été commandé
+--  avis               BEFORE INSERT : avis seulement sur un produit reçu
 -- =====================================================================
 USE ecommerce;
 SET NAMES utf8mb4;
@@ -150,6 +151,25 @@ BEGIN
   IF EXISTS (SELECT 1 FROM details_commandes WHERE id_produit = OLD.id_produit) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Produit déjà commandé : désactivez-le (actif = FALSE) au lieu de le supprimer';
+  END IF;
+END$$
+
+-- ---------------------------------------------------------------------
+-- Un client ne peut donner un avis que sur un produit qu'il a reçu
+-- (commande livrée qui contient ce produit)
+-- ---------------------------------------------------------------------
+CREATE TRIGGER trg_avis_before_insert
+BEFORE INSERT ON avis
+FOR EACH ROW
+BEGIN
+  IF NOT EXISTS (SELECT 1
+                   FROM commandes c
+                   JOIN details_commandes d ON d.id_commande = c.id_commande
+                  WHERE c.id_utilisateur = NEW.id_utilisateur
+                    AND d.id_produit     = NEW.id_produit
+                    AND c.statut         = 'livree') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Vous ne pouvez donner un avis que sur un produit que vous avez reçu';
   END IF;
 END$$
 

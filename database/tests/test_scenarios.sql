@@ -100,5 +100,68 @@ CALL exporterCommandesCSV(CURDATE() - INTERVAL 30 DAY, CURDATE());
 SELECT '=== 12. Vue paiements masqués ===' AS test;
 SELECT * FROM v_paiements_securises;
 
+SELECT '=== 13. Espace client : profil et mot de passe ===' AS test;
+CALL modifierProfil(3, 'Benali', 'Karim', '06 11 22 33 44');
+SELECT nom, prenom, telephone AS telephone_modifie FROM v_utilisateurs WHERE id_utilisateur = 3;
+SELECT '[KO attendu] prénom vide' AS test;
+CALL modifierProfil(3, 'Benali', '  ', NULL);
+SELECT '[KO attendu] téléphone invalide' AS test;
+CALL modifierProfil(3, 'Benali', 'Karim', 'abc');
+SELECT '[KO attendu] mot de passe envoyé en clair' AS test;
+CALL changerMotDePasse(3, 'motdepasse123');
+CALL changerMotDePasse(3, '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.');
+SELECT 'mot de passe haché accepté' AS test;
+
+SELECT '=== 14. Adresse par défaut : une seule par client ===' AS test;
+CALL ajouterAdresse(3, 'Travail', '8 quai Perrache', '69002', 'Lyon', NULL, @adr_karim);
+CALL definirAdresseParDefaut(3, @adr_karim);
+CALL mesAdresses(3);
+SELECT SUM(par_defaut) AS nb_adresses_par_defaut_attendu_1 FROM utilisateurs_adresses WHERE id_utilisateur = 3;
+SELECT '[KO attendu] adresse absente du carnet' AS test;
+CALL definirAdresseParDefaut(3, 2);
+
+SELECT '=== 15. Réapprovisionnement et prix par procédure ===' AS test;
+SELECT stock INTO @stock_avant FROM produits WHERE id_produit = @id_test;
+CALL reapprovisionnerProduit(@id_test, 10, 'Livraison fournisseur');
+SELECT stock - @stock_avant AS ajout_attendu_10 FROM produits WHERE id_produit = @id_test;
+SELECT type_modification, ancienne_valeur, nouvelle_valeur, motif AS motif_attendu
+  FROM historique_produits WHERE id_produit = @id_test ORDER BY id_historique DESC LIMIT 1;
+SELECT '[KO attendu] quantité nulle' AS test;
+CALL reapprovisionnerProduit(@id_test, 0, NULL);
+SELECT '[KO attendu] produit inexistant' AS test;
+CALL reapprovisionnerProduit(999999, 5, NULL);
+CALL modifierPrix(@id_test, 11.00);
+SELECT prix AS nouveau_prix_11 FROM produits WHERE id_produit = @id_test;
+SELECT '[KO attendu] prix négatif' AS test;
+CALL modifierPrix(@id_test, -5);
+
+SELECT '=== 16. Avis clients : seulement sur un produit reçu ===' AS test;
+SELECT '[KO attendu] Karim n''a pas reçu le produit 1' AS test;
+CALL donnerAvis(3, 1, 5, 'Super');
+SELECT 'Alice a reçu le produit 2 (commande livrée en section 8)' AS test;
+CALL donnerAvis(2, 2, 3, 'Correct');
+CALL donnerAvis(2, 2, 4, 'Finalement très bien');
+SELECT COUNT(*) AS nb_avis_attendu_1, MAX(note) AS note_remplacee_4 FROM avis WHERE id_utilisateur = 2 AND id_produit = 2;
+CALL avisProduit(2);
+SELECT noteMoyenne(2) AS moyenne_4_0, noteMoyenne(1) AS sans_avis_null;
+SELECT '[KO attendu] note hors de 1 à 5' AS test;
+CALL donnerAvis(2, 2, 6, NULL);
+
+SELECT '=== 17. Annulation automatique des commandes impayées ===' AS test;
+CALL passerCommande(3, 3, '[{"id_produit": 4, "quantite": 2}]', @cmd_impayee);
+SELECT stock INTO @stock_p4 FROM produits WHERE id_produit = 4;
+-- on vieillit la commande de 49 h pour simuler l'oubli du client
+UPDATE commandes SET date_commande = NOW(6) - INTERVAL 49 HOUR WHERE id_commande = @cmd_impayee;
+CALL annulerCommandesImpayees(48);
+SELECT c.statut AS statut_attendu_annulee, p.stock - @stock_p4 AS stock_rendu_attendu_2
+  FROM commandes c, produits p WHERE c.id_commande = @cmd_impayee AND p.id_produit = 4;
+SELECT event_name, status, CONCAT(interval_value, ' ', interval_field) AS frequence
+  FROM information_schema.events WHERE event_schema = 'ecommerce';
+SELECT '[KO attendu] délai invalide' AS test;
+CALL annulerCommandesImpayees(0);
+
+SELECT '=== 18. Tableau de bord administrateur ===' AS test;
+CALL tableauDeBord();
+
 -- Nettoyage
 UPDATE produits SET actif = FALSE WHERE id_produit = @id_test;

@@ -172,3 +172,23 @@ CREATE TABLE historique_produits (
     REFERENCES produits (id_produit) ON DELETE CASCADE,
   INDEX idx_historique_produit (id_produit, type_modification, date_modification)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Avis clients : association n-n porteuse entre UTILISATEUR et PRODUIT.
+-- Un client donne au plus un avis par produit (clé composée), et
+-- seulement sur un produit qu'il a reçu (trg_avis_before_insert).
+-- ---------------------------------------------------------------------
+CREATE TABLE avis (
+  id_utilisateur  INT UNSIGNED NOT NULL,
+  id_produit      INT UNSIGNED NOT NULL,
+  note            TINYINT UNSIGNED NOT NULL,
+  commentaire     VARCHAR(1000) NULL,
+  date_avis       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_utilisateur, id_produit),
+  CONSTRAINT fk_avis_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE,
+  CONSTRAINT fk_avis_produit FOREIGN KEY (id_produit)
+    REFERENCES produits (id_produit) ON DELETE CASCADE,
+  CONSTRAINT chk_avis_note CHECK (note BETWEEN 1 AND 5),
+  INDEX idx_avis_produit (id_produit, date_avis)
+) ENGINE=InnoDB;

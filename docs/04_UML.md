@@ -10,7 +10,7 @@
 | **Client** | principal | Visiteur authentifié. Il **hérite** de tous les cas du visiteur. |
 | **Administrateur** | principal | Gère le catalogue, les commandes, les livraisons et les comptes. |
 | **Prestataire de paiement** | secondaire | Service externe (Stripe, PayPal) qui valide le paiement et renvoie un jeton. |
-| **Planificateur (cron)** | système | Déclenche la sauvegarde quotidienne de la base. |
+| **Planificateur** | système | Déclenche la sauvegarde quotidienne (cron) et l'annulation horaire des commandes impayées (événement MySQL). |
 
 ![Diagramme de cas d'utilisation](img/04_UML-1.png)
 
@@ -18,7 +18,7 @@
 
 **Lecture des relations**
 - **«include»** : le cas inclus est **toujours** exécuté. Passer une commande exige d'être connecté, d'avoir un panier et de choisir une adresse.
-- **«extend»** : le cas étendu est **optionnel**. Le paiement peut suivre la commande (ou être fait plus tard depuis le suivi) ; le détail d'une commande s'ouvre depuis la liste.
+- **«extend»** : le cas étendu est **optionnel**. Le paiement peut suivre la commande (ou être fait plus tard depuis le suivi) ; le détail d'une commande s'ouvre depuis la liste ; les avis s'ouvrent depuis la fiche produit.
 - **Héritage** : le client peut faire tout ce que fait le visiteur.
 
 ### Correspondance entre cas d'utilisation et base de données
@@ -33,7 +33,7 @@
 | UC6 | Se connecter | Visiteur, Administrateur | `obtenirUtilisateurParEmail` + `password_verify` en PHP |
 | UC7 | Gérer son panier | Visiteur | session PHP (aucune écriture en base avant la commande) |
 | UC8 | Se déconnecter | Client, Administrateur | destruction de la session PHP |
-| UC9 | Gérer son carnet d'adresses | Client | `ajouterAdresse`, `retirerAdresse`, `mesAdresses` |
+| UC9 | Gérer son carnet d'adresses | Client | `ajouterAdresse`, `retirerAdresse`, `definirAdresseParDefaut`, `mesAdresses` |
 | UC10 | Passer une commande | Client | `passerCommande` + triggers sur `details_commandes` |
 | UC11 | Choisir l'adresse de livraison | Client | `mesAdresses` ; contrôle dans `passerCommande` (RG11) |
 | UC12 | Payer une commande | Client, Prestataire | `enregistrerPaiement` |
@@ -41,7 +41,7 @@
 | UC14 | Consulter le détail d'une commande | Client | `detailCommande` (prix calculé par `prixALaDate`) |
 | UC15 | Annuler une commande | Client, Administrateur | `annulerCommande` + trigger `trg_commandes_after_update` |
 | UC16 | Gérer les catégories | Administrateur | `INSERT` / `UPDATE` sur `categories` |
-| UC17 | Gérer les produits | Administrateur | `ajouterProduit`, `UPDATE produits` (historisé par trigger) |
+| UC17 | Gérer les produits | Administrateur | `ajouterProduit`, `modifierPrix`, `reapprovisionnerProduit`, `UPDATE produits` pour désactiver (historisé par trigger) |
 | UC18 | Consulter l'historique d'un produit | Administrateur | table `historique_produits` |
 | UC19 | Consulter les commandes | Administrateur | vues `v_commandes`, `v_details_commandes` |
 | UC20 | Expédier une commande | Administrateur | `expedierCommande` |
@@ -52,6 +52,12 @@
 | UC25 | Consulter le rapport des ventes | Administrateur | curseur `rapportVentesMensuel`, fonction `nbCommandesClient` |
 | UC26 | Exporter les commandes en CSV | Administrateur | `exporterCommandesCSV` / `rapportDetailsCommandes` |
 | UC27 | Sauvegarder la base | Planificateur | `scripts/backup.sh` (`mysqldump` + cron) |
+| UC28 | Gérer son profil et son mot de passe | Client | `modifierProfil`, `changerMotDePasse` (ancien mot de passe vérifié en PHP) |
+| UC29 | Donner un avis sur un produit reçu | Client | `donnerAvis` + trigger `trg_avis_before_insert` (RG22) |
+| UC30 | Consulter les avis d'un produit | Visiteur | `avisProduit`, `noteMoyenne`, colonnes `note_moyenne` et `nb_avis` de `v_catalogue` |
+| UC31 | Consulter le tableau de bord | Administrateur | `tableauDeBord` |
+| UC32 | Modérer les avis | Administrateur | `DELETE` sur `avis` |
+| UC33 | Annuler les commandes impayées depuis 48 h | Planificateur | événement `evt_annuler_commandes_impayees` → `annulerCommandesImpayees` (RG21) |
 
 ## 2. Diagramme de classes (modèle du domaine)
 
@@ -73,9 +79,13 @@ classDiagram
         -DateTime dateCreation
         +inscrireUtilisateur() int
         +obtenirUtilisateurParEmail(email)$ Utilisateur
+        +modifierProfil(nom, prenom, telephone) void
+        +changerMotDePasse(nouveauHash) void
         +ajouterAdresse(adresse, libelle) int
         +retirerAdresse(adresse) void
+        +definirAdresseParDefaut(adresse) void
         +mesAdresses() CarnetAdresse[]
+        +donnerAvis(produit, note, commentaire) void
         +mesCommandes() Commande[]
         +nbCommandesClient() int
     }
@@ -114,6 +124,10 @@ classDiagram
         +ajouterProduit() int
         +stockDisponible() int
         +prixALaDate(date) decimal
+        +modifierPrix(nouveauPrix) void
+        +reapprovisionnerProduit(quantite, motif) void
+        +noteMoyenne() decimal
+        +avisProduit() Avis[]
         +rechercherProduits(terme)$ Produit[]
         +alerteStockFaible(seuil)$ Produit[]
     }
@@ -129,6 +143,8 @@ classDiagram
         +confirmerLivraison() void
         +totalCommande() decimal
         +exporterCommandesCSV(debut, fin)$ string
+        +annulerCommandesImpayees(delaiHeures)$ int
+        +tableauDeBord()$ Indicateurs
     }
 
     class LigneCommande {
@@ -157,6 +173,13 @@ classDiagram
         -StatutLivraison statut
         -DateTime dateExpedition
         -DateTime dateLivraison
+    }
+
+    class Avis {
+        <<classe d'association>>
+        -int note
+        -string commentaire
+        -DateTime dateAvis
     }
 
     class HistoriqueProduit {
@@ -216,6 +239,8 @@ classDiagram
     Commande "1" -- "0..1" Paiement : réglée par
     Commande "1" *-- "1" Livraison : suivie par
     Produit "1" *-- "0..*" HistoriqueProduit : historise
+    Utilisateur "1" *-- "0..*" Avis : donne
+    Avis "0..*" --> "1" Produit : note
 
     Utilisateur ..> Role
     Commande ..> StatutCommande
@@ -226,7 +251,7 @@ classDiagram
 ```
 
 **Lecture des relations**
-- **Classe d'association** : `CarnetAdresse` porte les attributs de l'association n-n entre `Utilisateur` et `Adresse` (libellé, adresse par défaut). Un utilisateur a 0 à n adresses, une adresse a 0 à n utilisateurs.
+- **Classes d'association** : `CarnetAdresse` porte les attributs de l'association n-n entre `Utilisateur` et `Adresse` (libellé, adresse par défaut). Un utilisateur a 0 à n adresses, une adresse a 0 à n utilisateurs. De même, `Avis` porte la note et le commentaire de l'association n-n entre `Utilisateur` et `Produit`.
 - **Composition** (losange plein) : la partie n'existe pas sans le tout. Les lignes, la livraison, le carnet d'adresses et l'historique disparaissent avec leur parent.
 - **Agrégation** (losange vide) : une catégorie regroupe des produits, mais un produit a sa propre existence.
 - **Association simple** : une commande référence un client, une adresse et un paiement, sans en être propriétaire.
@@ -242,7 +267,7 @@ stateDiagram-v2
     en_attente --> payee : enregistrerPaiement()
     payee --> expediee : expedierCommande()
     expediee --> livree : confirmerLivraison()
-    en_attente --> annulee : annulerCommande()
+    en_attente --> annulee : annulerCommande()<br>ou 48 h sans paiement
     payee --> annulee : annulerCommande() + remboursement
     livree --> [*]
     annulee --> [*]

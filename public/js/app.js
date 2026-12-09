@@ -1,17 +1,236 @@
-// Panier côté navigateur (provisoire) : sera envoyé au serveur
-// qui appellera la procédure passerCommande().
-const PANIER = 'panier';
+// =====================================================================
+// Comptoir · scripts du site
+//   1. Panier (stocké dans le navigateur, localStorage)
+//   2. Panneau latéral du panier
+//   3. Ajout au panier depuis les cartes produits
+//   4. Recherche, filtre et tri du catalogue
+//
+// Le panier est envoyé au serveur au format attendu par la procédure
+// passerCommande : [{"id_produit": 3, "quantite": 2}, ...].
+// Le serveur revérifie toujours le prix et le stock : rien n'est fait
+// confiance côté navigateur.
+// =====================================================================
+'use strict';
 
-function lirePanier() {
-  return JSON.parse(localStorage.getItem(PANIER) || '{}');
+const CLE_PANIER = 'comptoir.panier';
+const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const $ = (sel, racine = document) => racine.querySelector(sel);
+const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
+
+// ---------------------------------------------------------------- 1. Panier
+const Panier = {
+  lire() {
+    try {
+      const brut = JSON.parse(localStorage.getItem(CLE_PANIER) || '{}');
+      // ne garde que les lignes valides
+      return Object.fromEntries(Object.entries(brut).filter(([, l]) => l && l.quantite > 0 && l.prix >= 0));
+    } catch {
+      return {};
+    }
+  },
+  ecrire(panier) {
+    localStorage.setItem(CLE_PANIER, JSON.stringify(panier));
+    document.dispatchEvent(new CustomEvent('panier:change'));
+  },
+  ajouter(produit) {
+    const panier = this.lire();
+    const ligne = panier[produit.id] || { ...produit, quantite: 0 };
+    if (ligne.quantite >= produit.stock) return false;
+    ligne.quantite += 1;
+    ligne.stock = produit.stock;
+    ligne.prix = produit.prix;
+    ligne.image = produit.image;
+    panier[produit.id] = ligne;
+    this.ecrire(panier);
+    return true;
+  },
+  changerQuantite(id, delta) {
+    const panier = this.lire();
+    const ligne = panier[id];
+    if (!ligne) return;
+    ligne.quantite = Math.min(ligne.stock, ligne.quantite + delta);
+    if (ligne.quantite <= 0) delete panier[id];
+    this.ecrire(panier);
+  },
+  retirer(id) {
+    const panier = this.lire();
+    delete panier[id];
+    this.ecrire(panier);
+  },
+  lignes() { return Object.entries(this.lire()).map(([id, l]) => ({ id, ...l })); },
+  nombreArticles() { return this.lignes().reduce((n, l) => n + l.quantite, 0); },
+  total() { return this.lignes().reduce((t, l) => t + l.prix * l.quantite, 0); },
+  pourCommande() {
+    return this.lignes().map((l) => ({ id_produit: Number(l.id), quantite: l.quantite }));
+  },
+};
+
+// ---------------------------------------------------------- notification
+let minuterieNotif;
+function notifier(message) {
+  const zone = $('[data-notification]');
+  if (!zone) return;
+  zone.textContent = message;
+  zone.classList.add('visible');
+  clearTimeout(minuterieNotif);
+  minuterieNotif = setTimeout(() => zone.classList.remove('visible'), 2400);
 }
 
-document.querySelectorAll('.ajouter').forEach((bouton) => {
+// ------------------------------------------------------- 2. Panneau panier
+const tiroir = $('#panier');
+const voile = $('[data-voile]');
+const boutonOuvrir = $('[data-ouvrir-panier]');
+
+function ouvrirPanier() {
+  voile.hidden = false;
+  requestAnimationFrame(() => voile.classList.add('visible'));
+  tiroir.classList.add('ouvert');
+  tiroir.setAttribute('aria-hidden', 'false');
+  boutonOuvrir.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('tiroir-ouvert');
+  tiroir.focus();
+}
+
+function fermerPanier() {
+  voile.classList.remove('visible');
+  tiroir.classList.remove('ouvert');
+  tiroir.setAttribute('aria-hidden', 'true');
+  boutonOuvrir.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('tiroir-ouvert');
+  setTimeout(() => { voile.hidden = true; }, 250);
+  boutonOuvrir.focus();
+}
+
+const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function afficherPanier() {
+  const lignes = Panier.lignes();
+  const corps = $('[data-lignes-panier]');
+  const pied = $('[data-pied-panier]');
+
+  const compteur = $('[data-compteur-panier]');
+  const nb = Panier.nombreArticles();
+  compteur.textContent = nb;
+  compteur.hidden = nb === 0;
+  boutonOuvrir.setAttribute('aria-label', `Ouvrir le panier (${nb} article${nb > 1 ? 's' : ''})`);
+
+  if (lignes.length === 0) {
+    corps.innerHTML = `
+      <div class="panier-vide">
+        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 8H6"/></svg>
+        <p>Votre panier est vide.</p>
+      </div>`;
+    pied.hidden = true;
+    return;
+  }
+
+  // seules les URL du site (/...) ou en https sont acceptées
+  const vignette = (l) => (typeof l.image === 'string' && (l.image.startsWith('/') || l.image.startsWith('https://'))
+    ? `<img class="ligne-panier__vignette" src="${echapper(l.image)}" alt="">` : '');
+
+  corps.innerHTML = lignes.map((l) => `
+    <div class="ligne-panier${vignette(l) ? ' ligne-panier--photo' : ''}">
+      ${vignette(l)}
+      <div>
+        <p class="ligne-panier__nom">${echapper(l.nom)}</p>
+        <p class="ligne-panier__pu">${euros.format(l.prix)} l'unité</p>
+      </div>
+      <p class="ligne-panier__total">${euros.format(l.prix * l.quantite)}</p>
+      <div class="ligne-panier__actions">
+        <div class="quantite">
+          <button type="button" data-moins="${l.id}" aria-label="Retirer un ${echapper(l.nom)}">−</button>
+          <output aria-label="Quantité">${l.quantite}</output>
+          <button type="button" data-plus="${l.id}" aria-label="Ajouter un ${echapper(l.nom)}" ${l.quantite >= l.stock ? 'disabled' : ''}>+</button>
+        </div>
+        <button type="button" class="lien-retirer" data-retirer="${l.id}">Retirer</button>
+      </div>
+    </div>`).join('');
+
+  $('[data-total-panier]').textContent = euros.format(Panier.total());
+  $('[data-champ-panier]').value = JSON.stringify(Panier.pourCommande());
+  pied.hidden = false;
+}
+
+if (tiroir) {
+  boutonOuvrir.addEventListener('click', ouvrirPanier);
+  $('[data-fermer-panier]').addEventListener('click', fermerPanier);
+  voile.addEventListener('click', fermerPanier);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && tiroir.classList.contains('ouvert')) fermerPanier();
+  });
+
+  tiroir.addEventListener('click', (ev) => {
+    const cible = ev.target.closest('button');
+    if (!cible) return;
+    if (cible.dataset.plus) Panier.changerQuantite(cible.dataset.plus, +1);
+    if (cible.dataset.moins) Panier.changerQuantite(cible.dataset.moins, -1);
+    if (cible.dataset.retirer) Panier.retirer(cible.dataset.retirer);
+  });
+
+  // le panier peut aussi changer dans un autre onglet
+  window.addEventListener('storage', (ev) => { if (ev.key === CLE_PANIER) afficherPanier(); });
+  document.addEventListener('panier:change', afficherPanier);
+  afficherPanier();
+}
+
+// ------------------------------------------------------- 3. Ajout au panier
+$$('[data-ajouter]').forEach((bouton) => {
   bouton.addEventListener('click', () => {
-    const panier = lirePanier();
-    const id = bouton.dataset.id;
-    panier[id] = (panier[id] || 0) + 1;
-    localStorage.setItem(PANIER, JSON.stringify(panier));
-    bouton.textContent = `Ajouté (${panier[id]})`;
+    const carte = bouton.closest('[data-produit]');
+    const produit = {
+      id: carte.dataset.id,
+      nom: carte.dataset.nom,
+      prix: Number(carte.dataset.prix),
+      stock: Number(carte.dataset.stock),
+      image: carte.dataset.image || '',
+    };
+    if (Panier.ajouter(produit)) {
+      notifier(`« ${produit.nom} » ajouté au panier`);
+      const pastille = $('[data-compteur-panier]');
+      pastille.classList.remove('rebond');
+      void pastille.offsetWidth;   // relance l'animation
+      pastille.classList.add('rebond');
+    } else {
+      notifier(`Stock maximum atteint pour « ${produit.nom} »`);
+    }
   });
 });
+
+// ------------------------------------------- 4. Recherche, filtre et tri
+const catalogue = $('[data-catalogue]');
+const grille = catalogue && $('[data-grille]', catalogue);
+
+if (grille) {
+  const cartes = $$('[data-produit]', grille);
+  const champTexte = $('[data-filtre-texte]', catalogue);
+  const caseStock = $('[data-filtre-stock]', catalogue);
+  const choixTri = $('[data-tri]', catalogue);
+  const compte = $('[data-compte]', catalogue);
+  const aucun = $('[data-aucun-resultat]', catalogue);
+
+  const normaliser = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  function appliquer() {
+    const recherche = normaliser(champTexte.value.trim());
+    let visibles = 0;
+
+    cartes.forEach((carte) => {
+      const ok = normaliser(carte.dataset.nom).includes(recherche)
+        && (!caseStock.checked || Number(carte.dataset.stock) > 0);
+      carte.hidden = !ok;
+      if (ok) visibles += 1;
+    });
+
+    const tri = choixTri.value;
+    const cle = (c) => (tri === 'rang' ? Number(c.dataset.rang) : Number(c.dataset.prix));
+    const sens = tri === 'prix-desc' ? -1 : 1;
+    [...cartes].sort((a, b) => (cle(a) - cle(b)) * sens).forEach((c) => grille.appendChild(c));
+
+    compte.textContent = `${visibles} produit${visibles > 1 ? 's' : ''}`;
+    aucun.hidden = visibles !== 0;
+  }
+
+  champTexte.addEventListener('input', appliquer);
+  caseStock.addEventListener('change', appliquer);
+  choixTri.addEventListener('change', appliquer);
+}
