@@ -36,5 +36,14 @@ CALL tableauDeBord();
 SELECT '[KO attendu] lecture directe des avis (auteurs complets)' AS test;
 SELECT * FROM avis;
 
+SELECT '[KO attendu] détail de toutes les commandes (identifiant client NULL)' AS test;
+CALL detailCommande(1, NULL);
+
+SELECT '[KO attendu] annulation d''une commande sans identifiant client' AS test;
+CALL annulerCommande(1, NULL);
+
+SELECT '[KO attendu] détail de la commande d''un autre client' AS test;
+CALL detailCommande(1, 3);
+
 SELECT '[OK attendu] injection SQL : 0 ligne, le paramètre est traité comme une simple valeur' AS test;
 CALL obtenirUtilisateurParEmail(''' OR ''1''=''1');
