@@ -37,6 +37,18 @@ final class Panier
         return new self($quantites);
     }
 
+    public function nombreLignes(): int
+    {
+        return count($this->quantites);
+    }
+
+    /** Panier limité aux produits encore en vente (les autres sont retirés). */
+    public function disponible(): self
+    {
+        $produits = Produit::trouverPlusieurs(array_keys($this->quantites));
+        return new self(array_intersect_key($this->quantites, $produits));
+    }
+
     public function estVide(): bool
     {
         return $this->quantites === [];

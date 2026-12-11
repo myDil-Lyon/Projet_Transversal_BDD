@@ -36,7 +36,9 @@ $r->post('/commande/{id}/paiement', [CommandeController::class, 'payer']);
 
 // Espace client
 $r->get('/mon-compte',                          [CompteController::class, 'tableau']);
+$r->get('/mon-compte/profil',                   [CompteController::class, 'versTableau']);
 $r->post('/mon-compte/profil',                  [CompteController::class, 'modifierProfil']);
+$r->get('/mon-compte/mot-de-passe',             [CompteController::class, 'versTableau']);
 $r->post('/mon-compte/mot-de-passe',            [CompteController::class, 'changerMotDePasse']);
 $r->get('/mon-compte/adresses',                 [CompteController::class, 'adresses']);
 $r->post('/mon-compte/adresses',                [CompteController::class, 'ajouterAdresse']);

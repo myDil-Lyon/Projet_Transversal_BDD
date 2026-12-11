@@ -63,6 +63,12 @@ final class CompteController extends Controller
 
     // ------------------------------------------------------------ carnet d'adresses
 
+    /** Ces adresses ne servent qu'à l'envoi des formulaires : un accès direct renvoie au compte. */
+    public function versTableau(): void
+    {
+        $this->rediriger('/mon-compte');
+    }
+
     public function adresses(): void
     {
         $client = $this->client();

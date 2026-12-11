@@ -95,10 +95,26 @@ a.indicateur:hover { border-color: var(--accent); }
 .indicateur span { color: var(--gris); font-size: .85rem; }
 .indicateur strong { font-size: 1.4rem; }
 
+/* La notification ne doit pas recouvrir le bouton du panier ouvert */
+body.tiroir-ouvert .notification { display: none; }
+
+/* Page en cours dans les menus */
+.sous-menu a[aria-current="page"] { color: var(--accent); font-weight: bold; text-decoration: underline; text-underline-offset: 6px; }
+.carte--centree { margin-left: auto; margin-right: auto; margin-top: 24px; }
+
+/* Navigation au clavier : contour visible sur tout élément interactif */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
+
 @media (max-width: 760px) {
   .grille-commande, .fiche-produit { grid-template-columns: 1fr; }
-  .entete__barre { height: auto; flex-wrap: wrap; gap: 10px; padding: 10px 20px; }
-  .entete__nav { flex-wrap: wrap; gap: 12px; }
+  .masque-mobile { display: none; }
+  .entete__barre { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .entete__nav { flex-wrap: wrap; gap: 8px 16px; }
+  .entete__recherche { order: -1; flex-basis: 100%; }
   .entete__recherche input { width: 100%; }
-  .tableau { display: block; overflow-x: auto; }
+  .lien-panier { margin-left: auto; }
+  .tableau th, .tableau td { padding: 8px 6px; }
+  .tableau td:last-child { white-space: nowrap; }
+  .outils input[type="search"] { width: 100%; }
 }

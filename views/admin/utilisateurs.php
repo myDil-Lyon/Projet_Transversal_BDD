@@ -2,13 +2,13 @@
 <h1>Comptes</h1>
 <?php require __DIR__ . '/_menu.php'; ?>
 <table class="tableau">
-  <thead><tr><th>Nom</th><th>E-mail</th><th>Inscrit le</th><th class="nombre">Commandes</th><th>Rôle</th><th>État</th></tr></thead>
+  <thead><tr><th>Nom</th><th>E-mail</th><th class="masque-mobile">Inscrit le</th><th class="nombre">Commandes</th><th>Rôle</th><th>État</th></tr></thead>
   <tbody>
     <?php foreach ($utilisateurs as $u): $soi = $u->id() === (int) $moi; ?>
       <tr class="<?= $u->actif() ? '' : 'ligne-inactive' ?>">
         <td><?= e($u->nomComplet()) ?></td>
         <td><?= e($u->email()) ?></td>
-        <td><?= $u->dateCreation() ? date_fr($u->dateCreation()) : '' ?></td>
+        <td class="masque-mobile"><?= $u->dateCreation() ? date_fr($u->dateCreation()) : '' ?></td>
         <td class="nombre"><?= $u->nbCommandes() ?></td>
         <td>
           <?php if ($soi): ?><?= e($u->role()->libelle()) ?> (vous)<?php else: ?>

@@ -42,7 +42,7 @@ final class Router
                 if ($autreMethode !== $methode && preg_match($regex, $chemin)) {
                     http_response_code(405);
                     header('Allow: ' . $autreMethode);
-                    View::afficher('erreurs/404', ['titre' => 'Méthode non autorisée']);
+                    View::afficher('erreurs/405', ['titre' => 'Méthode non autorisée']);
                     return;
                 }
             }
