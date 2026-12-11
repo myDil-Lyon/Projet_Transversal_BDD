@@ -1,4 +1,4 @@
-<div class="carte carte--etroite">
+<div class="carte carte--etroite carte--centree">
   <h1>Connexion</h1>
   <form method="post" action="/connexion" class="formulaire">
     <?= champ_csrf() ?>

@@ -1,4 +1,4 @@
-<div class="carte carte--etroite">
+<div class="carte carte--etroite carte--centree">
   <h1>Créer un compte</h1>
   <form method="post" action="/inscription" class="formulaire">
     <?= champ_csrf() ?>
