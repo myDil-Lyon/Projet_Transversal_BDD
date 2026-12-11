@@ -4,6 +4,7 @@
 //   2. Panneau latéral du panier
 //   3. Ajout au panier depuis les cartes produits
 //   4. Recherche, filtre et tri du catalogue
+//   5. Formulaires : un seul envoi à la fois
 //
 // Le panier est envoyé au serveur au format attendu par la procédure
 // passerCommande : [{"id_produit": 3, "quantite": 2}, ...].
@@ -234,3 +235,16 @@ if (grille) {
   caseStock.addEventListener('change', appliquer);
   choixTri.addEventListener('change', appliquer);
 }
+
+// ------------------------------------- 5. Formulaires : un seul envoi à la fois
+// Évite une commande ou un paiement en double si on clique deux fois.
+$$('form[method="post"]').forEach((form) => {
+  form.addEventListener('submit', () => {
+    // désactivé après l'envoi pour ne pas bloquer la soumission elle-même
+    setTimeout(() => $$('button[type="submit"]', form).forEach((b) => { b.disabled = true; }), 0);
+  });
+});
+// retour arrière du navigateur : la page revient de son cache, on réactive les boutons
+window.addEventListener('pageshow', (ev) => {
+  if (ev.persisted) $$('form[method="post"] button[type="submit"]').forEach((b) => { b.disabled = false; });
+});

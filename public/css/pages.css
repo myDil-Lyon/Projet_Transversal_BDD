@@ -95,6 +95,9 @@ a.indicateur:hover { border-color: var(--accent); }
 .indicateur span { color: var(--gris); font-size: .85rem; }
 .indicateur strong { font-size: 1.4rem; }
 
+/* La notification ne doit pas recouvrir le bouton du panier ouvert */
+body.tiroir-ouvert .notification { display: none; }
+
 /* Page en cours dans les menus */
 .sous-menu a[aria-current="page"] { color: var(--accent); font-weight: bold; text-decoration: underline; text-underline-offset: 6px; }
 .carte--centree { margin-left: auto; margin-right: auto; margin-top: 24px; }
