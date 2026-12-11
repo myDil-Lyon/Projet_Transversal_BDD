@@ -19,9 +19,13 @@ final class CommandeController extends Controller
     public function recevoirPanier(): void
     {
         $this->verifierCsrf();
-        $panier = Panier::depuisJson((string) ($_POST['panier'] ?? ''));
+        $brut = trim((string) ($_POST['panier'] ?? ''));
+        $panier = Panier::depuisJson($brut);
         if ($panier->estVide()) {
-            Session::flash('erreur', 'Votre panier est vide.');
+            // un panier envoyé mais rejeté (quantité hors limites, format invalide) n'est pas un panier vide
+            $vide = in_array($brut, ['', '[]', '{}'], true);
+            Session::flash('erreur', $vide ? 'Votre panier est vide.'
+                : 'Votre panier n\'est pas valide : 99 articles maximum par produit. Corrigez les quantités.');
             $this->rediriger('/');
         }
         Session::set('panier', $panier->versJson());
@@ -35,6 +39,20 @@ final class CommandeController extends Controller
         if ($panier->estVide()) {
             Session::flash('info', 'Votre panier est vide.');
             $this->rediriger('/');
+        }
+        // produits retirés de la vente depuis l'ajout au panier : on prévient et on les enlève
+        $disponible = $panier->disponible();
+        $retires = $panier->nombreLignes() - $disponible->nombreLignes();
+        if ($retires > 0) {
+            if ($disponible->estVide()) {
+                Session::retirer('panier');
+                Session::flash('erreur', 'Les articles de votre panier ne sont plus en vente.');
+                $this->rediriger('/');
+            }
+            Session::set('panier', $disponible->versJson());
+            Session::flash('info', $retires === 1 ? 'Un article n\'est plus en vente : il a été retiré de votre commande.'
+                : "{$retires} articles ne sont plus en vente : ils ont été retirés de votre commande.");
+            $panier = $disponible;
         }
         $client = Utilisateur::monProfil($idUtilisateur);
         $this->afficher('commande/validation', [
