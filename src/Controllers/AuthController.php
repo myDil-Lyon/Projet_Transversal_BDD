@@ -22,10 +22,16 @@ final class AuthController extends Controller
     public function seConnecter(): void
     {
         $this->verifierCsrf();
-        $utilisateur = Utilisateur::authentifier($this->texte('email'), (string) ($_POST['mot_de_passe'] ?? ''));
+        try {
+            $utilisateur = Utilisateur::authentifier($this->texte('email'), (string) ($_POST['mot_de_passe'] ?? ''));
+            $message = 'E-mail ou mot de passe incorrect.';
+        } catch (ErreurMetier $e) {   // compte bloqué temporairement
+            $utilisateur = null;
+            $message = $e->getMessage();
+        }
         if ($utilisateur === null) {
             Session::memoriserSaisie($_POST);
-            Session::flash('erreur', 'E-mail ou mot de passe incorrect.');
+            Session::flash('erreur', $message);
             $this->rediriger('/connexion');
         }
         Auth::connecter($utilisateur);

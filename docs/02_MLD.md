@@ -15,7 +15,7 @@ On obtient **11 tables** : 8 issues des entités et 3 issues des associations n-
 
 > **Gras souligné** = clé primaire, **#** = clé étrangère.
 
-- **utilisateurs** (<ins>**id_utilisateur**</ins>, nom, prenom, email, mot_de_passe_hash, telephone, role, actif, date_creation)
+- **utilisateurs** (<ins>**id_utilisateur**</ins>, nom, prenom, email, mot_de_passe_hash, telephone, role, actif, date_creation, tentatives_echec, verrouille_jusqua)
 - **adresses** (<ins>**id_adresse**</ins>, rue, code_postal, ville, pays)
 - **utilisateurs_adresses** (<ins>**#id_utilisateur, #id_adresse**</ins>, libelle, par_defaut, date_ajout)
 - **categories** (<ins>**id_categorie**</ins>, nom, description)
@@ -73,6 +73,8 @@ erDiagram
         enum role "admin | client"
         boolean actif
         datetime date_creation
+        tinyint tentatives_echec "RG23"
+        datetime verrouille_jusqua "RG23"
     }
     ADRESSES {
         int id_adresse PK

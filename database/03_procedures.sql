@@ -282,10 +282,41 @@ END$$
 
 CREATE PROCEDURE obtenirUtilisateurParEmail(IN p_email VARCHAR(255))
 BEGIN
-  SELECT id_utilisateur, nom, prenom, email, mot_de_passe_hash, role
+  SELECT id_utilisateur, nom, prenom, email, mot_de_passe_hash, role, tentatives_echec,
+         -- minutes de blocage restantes (0 si le compte n'est pas bloqué)
+         IF(verrouille_jusqua IS NULL OR verrouille_jusqua <= NOW(), 0,
+            CEIL(TIMESTAMPDIFF(SECOND, NOW(), verrouille_jusqua) / 60)) AS minutes_blocage
     FROM utilisateurs
    WHERE email = LOWER(TRIM(p_email))
      AND actif = TRUE;
+END$$
+
+-- ---------------------------------------------------------------------
+-- Blocage après 5 connexions ratées (RG23)
+--   enregistrerEchecConnexion : à appeler quand le mot de passe est faux.
+--     Au 5e échec d'affilée, le compte est bloqué 15 minutes. Si un blocage
+--     précédent est terminé, le compteur repart de 1.
+--   reinitialiserEchecsConnexion : à appeler après une connexion réussie.
+--   Aucune erreur si l'e-mail est inconnu : l'appelant ne doit pas pouvoir
+--   deviner quels comptes existent.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE enregistrerEchecConnexion(IN p_email VARCHAR(255))
+BEGIN
+  -- dans un UPDATE, les affectations sont évaluées de gauche à droite :
+  -- la 2e ligne voit déjà le nouveau compteur
+  UPDATE utilisateurs
+     SET tentatives_echec  = IF(verrouille_jusqua IS NOT NULL AND verrouille_jusqua <= NOW(),
+                                1, LEAST(tentatives_echec + 1, 250)),
+         verrouille_jusqua = IF(tentatives_echec >= 5, NOW() + INTERVAL 15 MINUTE, NULL)
+   WHERE email = LOWER(TRIM(p_email))
+     AND actif = TRUE;
+END$$
+
+CREATE PROCEDURE reinitialiserEchecsConnexion(IN p_id_utilisateur INT UNSIGNED)
+BEGIN
+  UPDATE utilisateurs
+     SET tentatives_echec = 0, verrouille_jusqua = NULL
+   WHERE id_utilisateur = p_id_utilisateur;
 END$$
 
 -- ---------------------------------------------------------------------

@@ -37,6 +37,7 @@ Les règles de gestion décrivent le fonctionnement de la boutique. Elles justif
 
 ### Avis clients
 - **RG22**. Un client peut noter un produit (note de **1 à 5**, commentaire facultatif) **uniquement s'il l'a reçu** (commande livrée). Il donne **au plus un** avis par produit, qu'il peut modifier. Un produit peut recevoir **zéro ou plusieurs** avis.
+- **RG23**. Après **5 connexions ratées d'affilée**, le compte est **bloqué 15 minutes**. Pendant ce temps, même le bon mot de passe est refusé. Une connexion réussie remet le compteur à zéro.
 
 ## 2. Diagramme
 
@@ -44,7 +45,7 @@ Les règles de gestion décrivent le fonctionnement de la boutique. Elles justif
 
 ```mermaid
 flowchart LR
-    UTILISATEUR["<b>UTILISATEUR</b><br>―――――――――<br><u>id_utilisateur</u><br>nom<br>prenom<br>email<br>mot_de_passe_hash<br>telephone<br>role<br>actif<br>date_creation"]
+    UTILISATEUR["<b>UTILISATEUR</b><br>―――――――――<br><u>id_utilisateur</u><br>nom<br>prenom<br>email<br>mot_de_passe_hash<br>telephone<br>role<br>actif<br>date_creation<br>tentatives_echec<br>verrouille_jusqua"]
     ADRESSE["<b>ADRESSE</b><br>―――――――――<br><u>id_adresse</u><br>rue<br>code_postal<br>ville<br>pays"]
     COMMANDE["<b>COMMANDE</b><br>―――――――――<br><u>id_commande</u><br>date_commande<br>statut<br>montant_total"]
     PRODUIT["<b>PRODUIT</b><br>―――――――――<br><u>id_produit</u><br>nom<br>description<br>prix<br>stock<br>image_url<br>actif<br>date_ajout"]

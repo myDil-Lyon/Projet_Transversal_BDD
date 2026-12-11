@@ -30,7 +30,7 @@
 | UC3 | Rechercher un produit | Visiteur | `rechercherProduits` |
 | UC4 | Consulter la fiche d'un produit | Visiteur | vue `v_catalogue`, fonction `stockDisponible` |
 | UC5 | Créer un compte | Visiteur | `inscrireUtilisateur` |
-| UC6 | Se connecter | Visiteur, Administrateur | `obtenirUtilisateurParEmail` + `password_verify` en PHP |
+| UC6 | Se connecter | Visiteur, Administrateur | `obtenirUtilisateurParEmail` + `password_verify` en PHP ; `enregistrerEchecConnexion` et `reinitialiserEchecsConnexion` (blocage après 5 échecs, RG23) |
 | UC7 | Gérer son panier | Visiteur | session PHP (aucune écriture en base avant la commande) |
 | UC8 | Se déconnecter | Client, Administrateur | destruction de la session PHP |
 | UC9 | Gérer son carnet d'adresses | Client | `ajouterAdresse`, `retirerAdresse`, `definirAdresseParDefaut`, `mesAdresses` |
@@ -77,6 +77,8 @@ classDiagram
         -Role role
         -bool actif
         -DateTime dateCreation
+        -int tentativesEchec
+        -DateTime verrouilleJusqua
         +inscrireUtilisateur() int
         +obtenirUtilisateurParEmail(email)$ Utilisateur
         +modifierProfil(nom, prenom, telephone) void
