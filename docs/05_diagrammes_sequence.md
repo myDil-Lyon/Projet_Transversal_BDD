@@ -36,12 +36,15 @@ sequenceDiagram
     V->>N: Saisit e-mail et mot de passe
     N->>C: POST /connexion
     C->>DB: CALL obtenirUtilisateurParEmail(email)
-    DB-->>C: id, nom, hash, rôle (ou aucune ligne)
-    C->>C: password_verify(mot de passe, hash)
-    alt Identifiants valides
+    DB-->>C: id, nom, hash, rôle, minutes de blocage (ou aucune ligne)
+    alt Compte bloqué (5 échecs d'affilée, RG23)
+        C-->>N: « Trop de tentatives échouées. Réessayez dans N minutes. »
+    else Mot de passe correct (password_verify)
+        C->>DB: CALL reinitialiserEchecsConnexion(id)
         C->>C: session_regenerate_id() puis stocke id et rôle en session
         C-->>N: Redirection vers l'accueil (ou /admin si rôle admin)
     else Identifiants invalides
+        C->>DB: CALL enregistrerEchecConnexion(email)
         C-->>N: « E-mail ou mot de passe incorrect » (message volontairement générique)
     end
 ```

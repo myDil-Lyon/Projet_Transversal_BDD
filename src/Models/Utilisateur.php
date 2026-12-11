@@ -43,16 +43,27 @@ final class Utilisateur extends Entite
     public static function authentifier(string $email, string $motDePasse): ?self
     {
         $ligne = Database::appeler('obtenirUtilisateurParEmail', [$email])[0] ?? null;
+        // compte bloqué après 5 échecs (RG23) : on ne teste même pas le mot de passe
+        $minutes = (int) ($ligne['minutes_blocage'] ?? 0);
+        if ($minutes > 0) {
+            throw new ErreurMetier("Trop de tentatives échouées. Réessayez dans {$minutes} minute" . ($minutes > 1 ? 's' : '') . '.');
+        }
         // même temps de calcul, que le compte existe ou non
         $hash = $ligne['mot_de_passe_hash'] ?? '$2y$12$NYS1d0Rxvx1sAQZ8BsgALO10i79EXTmoaWNDh6VaEu2pCySzv3T06';
         if (!password_verify($motDePasse, $hash) || $ligne === null) {
+            if ($ligne !== null) {
+                Database::appeler('enregistrerEchecConnexion', [$email]);
+            }
             return null;
+        }
+        if ((int) $ligne['tentatives_echec'] > 0) {
+            Database::appeler('reinitialiserEchecsConnexion', [(int) $ligne['id_utilisateur']]);
         }
         // algorithme de hachage renforcé depuis l'inscription : on met le hash à jour
         if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
             Database::appeler('changerMotDePasse', [(int) $ligne['id_utilisateur'], password_hash($motDePasse, PASSWORD_DEFAULT)]);
         }
-        unset($ligne['mot_de_passe_hash']);
+        unset($ligne['mot_de_passe_hash'], $ligne['tentatives_echec'], $ligne['minutes_blocage']);
         return new self($ligne);
     }
 

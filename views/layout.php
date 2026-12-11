@@ -48,7 +48,7 @@
 
   <footer class="pied">
     <div class="conteneur">
-      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne</p>
+      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne · <a href="/credits-photos">Crédits photos</a></p>
     </div>
   </footer>
 

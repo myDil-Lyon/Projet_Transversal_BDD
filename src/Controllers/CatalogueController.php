@@ -48,6 +48,19 @@ final class CatalogueController extends Controller
         ]);
     }
 
+    /** Auteurs et licences des photos (obligation des licences Creative Commons). */
+    public function creditsPhotos(): void
+    {
+        $fichier = dirname(__DIR__, 2) . '/public/img/produits/credits.json';
+        $credits = is_file($fichier) ? (json_decode((string) file_get_contents($fichier), true) ?: []) : [];
+        ksort($credits, SORT_NUMERIC);
+        $noms = [];
+        foreach (Produit::trouverPlusieurs(array_map('intval', array_keys($credits))) as $p) {
+            $noms[$p->id()] = $p->nom();
+        }
+        $this->afficher('catalogue/credits_photos', ['titre' => 'Crédits photos', 'credits' => $credits, 'noms' => $noms]);
+    }
+
     public function recherche(): void
     {
         $terme = mb_substr($this->parametre('q'), 0, 100);

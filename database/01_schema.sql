@@ -17,6 +17,8 @@ CREATE TABLE utilisateurs (
   role               ENUM('admin','client') NOT NULL DEFAULT 'client',
   actif              BOOLEAN NOT NULL DEFAULT TRUE,
   date_creation      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  tentatives_echec   TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- connexions ratées d'affilée (RG23)
+  verrouille_jusqua  DATETIME NULL,                         -- compte bloqué jusqu'à cette date (RG23)
   CONSTRAINT uq_utilisateurs_email UNIQUE (email)
 ) ENGINE=InnoDB;
 

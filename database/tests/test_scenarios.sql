@@ -163,5 +163,27 @@ CALL annulerCommandesImpayees(0);
 SELECT '=== 18. Tableau de bord administrateur ===' AS test;
 CALL tableauDeBord();
 
+SELECT '=== 19. Blocage après 5 connexions ratées (RG23) ===' AS test;
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+SELECT tentatives_echec AS echecs_attendu_4, verrouille_jusqua IS NULL AS pas_encore_bloque_attendu_1
+  FROM utilisateurs WHERE id_utilisateur = 3;
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+CALL obtenirUtilisateurParEmail('karim.benali@mail.test');
+SELECT 'minutes_blocage attendu : 15 (voir la colonne ci-dessus)' AS test;
+SELECT 'Un e-mail inconnu ne provoque aucune erreur' AS test;
+CALL enregistrerEchecConnexion('inconnu@mail.test');
+SELECT 'Blocage terminé : le compteur repart de 1' AS test;
+UPDATE utilisateurs SET verrouille_jusqua = NOW() - INTERVAL 1 MINUTE WHERE id_utilisateur = 3;
+CALL enregistrerEchecConnexion('karim.benali@mail.test');
+SELECT tentatives_echec AS echecs_attendu_1, verrouille_jusqua IS NULL AS non_bloque_attendu_1
+  FROM utilisateurs WHERE id_utilisateur = 3;
+SELECT 'Connexion réussie : remise à zéro' AS test;
+CALL reinitialiserEchecsConnexion(3);
+SELECT tentatives_echec AS echecs_attendu_0, verrouille_jusqua IS NULL AS non_bloque_attendu_1
+  FROM utilisateurs WHERE id_utilisateur = 3;
+
 -- Nettoyage
 UPDATE produits SET actif = FALSE WHERE id_produit = @id_test;

@@ -18,6 +18,7 @@ $r->get('/',                      [CatalogueController::class, 'accueil']);
 $r->get('/categorie/{id}',        [CatalogueController::class, 'categorie']);
 $r->get('/produit/{id}',          [CatalogueController::class, 'produit']);
 $r->get('/recherche',             [CatalogueController::class, 'recherche']);
+$r->get('/credits-photos',        [CatalogueController::class, 'creditsPhotos']);
 
 // Compte : inscription, connexion, déconnexion
 $r->get('/connexion',             [AuthController::class, 'connexion']);

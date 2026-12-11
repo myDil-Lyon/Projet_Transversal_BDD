@@ -29,6 +29,8 @@ GRANT SELECT ON ecommerce.v_categories TO role_client;
 
 GRANT EXECUTE ON PROCEDURE ecommerce.inscrireUtilisateur        TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.obtenirUtilisateurParEmail TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.enregistrerEchecConnexion    TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.reinitialiserEchecsConnexion TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.afficherProduitsCategorie  TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.rechercherProduits         TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.ajouterAdresse             TO role_client;
