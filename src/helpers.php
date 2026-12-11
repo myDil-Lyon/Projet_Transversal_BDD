@@ -47,3 +47,11 @@ function etoiles(?float $note): string
     $pleines = (int) round($note);
     return str_repeat('★', $pleines) . str_repeat('☆', 5 - $pleines);
 }
+
+/** Attribut aria-current pour le lien de la page en cours (menus). $exact = false : tout ce qui commence par $chemin. */
+function page_active(string $chemin, bool $exact = false): string
+{
+    $courant = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+    $actif = $exact ? $courant === $chemin : ($courant === $chemin || str_starts_with($courant, $chemin . '/'));
+    return $actif ? ' aria-current="page"' : '';
+}
