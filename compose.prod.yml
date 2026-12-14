@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: ecommerce-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: Europe/Paris
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=64M
+      - --max-connections=40
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # 127.0.0.1 : le serveur temporaire d'initialisation n'écoute pas en TCP
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot"]
+      interval: 10s
+      retries: 60
+      start_period: 60s
+
+  web:
+    build: ./docker/php
+    container_name: ecommerce-web
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+    volumes:
+      - ./:/var/www/html:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

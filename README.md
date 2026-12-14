@@ -6,7 +6,7 @@ Projet transversal : site e-commerce de 10 catégories et 100 produits.
 - Base de données : MySQL 8.4
 - Backend : PHP 8.4 en MVC, sans framework
 - Frontend : HTML, CSS et JavaScript natif
-- Déploiement : Oracle Cloud (Always Free)
+- Déploiement : Oracle Cloud (Always Free), site en ligne sur http://88.96.61.243
 
 ## Démarrage rapide (développement)
 
@@ -84,7 +84,7 @@ docs/               conception, explication du code, captures, tests, soutenance
 | 9. Export CSV | `exporterCommandesCSV`, bouton dans l'administration |
 | 10. Sauvegardes | `scripts/backup.sh` lancé par cron |
 | 11. Front-end | PHP (MVC, orienté objet), HTML, CSS, JavaScript |
-| 12. Tests et déploiement | `database/tests/`, `docs/09_tests.md` ; déploiement : Docker en local, serveur à mettre en place |
+| 12. Tests et déploiement | `database/tests/`, `docs/09_tests.md` ; déploiement : `compose.prod.yml`, `docs/10_deploiement.md` |
 
 Une version plus complète (avis, carnet d'adresses, tableau de bord, rapports…) est conservée sur la branche `version-complete`.
 
@@ -101,8 +101,8 @@ docker exec -i ecommerce-db mysql -uapp_client -pclient_dev_password --default-c
 DOCKER_CONTAINER=ecommerce-db ./scripts/backup.sh
 ```
 
-## Sécurité : à faire avant la mise en production
+## Sécurité : avant toute mise en production
 
 - Changer tous les mots de passe de développement (`ALTER USER ...`).
-- Remplacer l'hôte `'%'` par `'localhost'` pour les comptes `app_*`.
+- Ne publier aucun port MySQL ; si PHP et MySQL sont sur la même machine sans Docker, remplacer l'hôte `'%'` par `'localhost'` pour les comptes `app_*`.
 - Ne jamais commiter le fichier `.env`.
