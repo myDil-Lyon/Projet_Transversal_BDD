@@ -1,0 +1,9 @@
+# Nom gratuit qui pointe sur l'adresse du serveur : le certificat exige un nom
+88-96-61-243.sslip.io {
+	reverse_proxy web:80
+}
+
+# l'ancienne adresse renvoie vers la version chiffrée
+http://88.96.61.243 {
+	redir https://88-96-61-243.sslip.io{uri}
+}

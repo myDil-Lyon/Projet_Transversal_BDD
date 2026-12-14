@@ -27,13 +27,25 @@ services:
     container_name: ecommerce-web
     restart: unless-stopped
     env_file: .env
-    ports:
-      - "80:80"
     volumes:
       - ./:/var/www/html:ro
     depends_on:
       db:
         condition: service_healthy
 
+  proxy:                       # HTTPS : certificat obtenu et renouvelé automatiquement
+    image: caddy:2
+    container_name: ecommerce-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+
 volumes:
   db_data:
+  caddy_data:
