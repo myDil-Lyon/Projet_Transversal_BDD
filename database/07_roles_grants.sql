@@ -79,10 +79,13 @@ GRANT SELECT ON ecommerce.v_details_commandes   TO role_admin;
 -- Toutes les procédures et fonctions de la base
 GRANT EXECUTE ON ecommerce.* TO role_admin;
 
--- REVOKE : une commande ne se supprime jamais, elle s'annule
+-- REVOKE : commandes, lignes et livraisons sont en lecture seule pour l'admin.
+-- Écrire directement contournerait les procédures (stock, total, livraison
+-- synchronisée) ; une commande ne se supprime jamais, elle s'annule
 -- (annulerCommande => remise en stock + remboursement par trigger).
-REVOKE DELETE ON ecommerce.commandes         FROM role_admin;
-REVOKE DELETE ON ecommerce.details_commandes FROM role_admin;
+REVOKE INSERT, UPDATE, DELETE ON ecommerce.commandes         FROM role_admin;
+REVOKE INSERT, UPDATE, DELETE ON ecommerce.details_commandes FROM role_admin;
+REVOKE INSERT, UPDATE, DELETE ON ecommerce.livraisons        FROM role_admin;
 
 -- ---------------------------------------------------------------------
 -- role_backup (utilisé par scripts/backup.sh)

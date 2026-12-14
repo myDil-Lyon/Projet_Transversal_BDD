@@ -25,13 +25,16 @@ final class Panier
     {
         $donnees = json_decode($json, true);
         $quantites = [];
-        if (is_array($donnees)) {
-            foreach (array_slice($donnees, 0, self::MAX_LIGNES) as $ligne) {
+        // hors limites, le panier entier est refusé : retirer une ligne sans le
+        // dire ferait passer une commande différente de celle du client
+        if (is_array($donnees) && count($donnees) <= self::MAX_LIGNES) {
+            foreach ($donnees as $ligne) {
                 $id = filter_var($ligne['id_produit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 $qte = filter_var($ligne['quantite'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_QUANTITE]]);
-                if ($id && $qte) {
-                    $quantites[$id] = min(self::MAX_QUANTITE, ($quantites[$id] ?? 0) + $qte);
+                if (!$id || !$qte || ($quantites[$id] ?? 0) + $qte > self::MAX_QUANTITE) {
+                    return new self([]);
                 }
+                $quantites[$id] = ($quantites[$id] ?? 0) + $qte;
             }
         }
         return new self($quantites);

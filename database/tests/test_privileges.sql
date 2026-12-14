@@ -45,5 +45,11 @@ CALL annulerCommande(1, NULL);
 SELECT '[KO attendu] détail de la commande d''un autre client' AS test;
 CALL detailCommande(1, 3);
 
+SELECT '[KO attendu] paiement sans identifiant client' AS test;
+CALL enregistrerPaiement(1, 'carte', 'tok_pirate', '0000', 'Pirate', NULL);
+
+SELECT '[KO attendu] paiement de la commande d''un autre client : « Commande inexistante »' AS test;
+CALL enregistrerPaiement(1, 'carte', 'tok_pirate', '0000', 'Pirate', 3);
+
 SELECT '[OK attendu] injection SQL : 0 ligne, le paramètre est traité comme une simple valeur' AS test;
 CALL obtenirUtilisateurParEmail(''' OR ''1''=''1');

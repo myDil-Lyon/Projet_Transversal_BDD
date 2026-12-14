@@ -38,6 +38,22 @@ final class Commande extends Entite
         return self::depuisLignes(Database::appeler('mesCommandes', [$idUtilisateur]));
     }
 
+    /** Le client a-t-il reçu ce produit ? (même règle que le trigger des avis, RG22) */
+    public static function produitRecu(int $idUtilisateur, int $idProduit): bool
+    {
+        foreach (self::pourClient($idUtilisateur) as $commande) {
+            if ($commande->statut() !== StatutCommande::Livree) {
+                continue;
+            }
+            foreach ($commande->lignes($idUtilisateur) as $ligne) {
+                if ($ligne->idProduit() === $idProduit) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Une commande, seulement si elle appartient au client. */
     public static function trouverPourClient(int $idCommande, int $idUtilisateur): ?self
     {
@@ -72,7 +88,7 @@ final class Commande extends Entite
      * Paiement : le prestataire (simulé) renvoie un jeton ; seuls le jeton et
      * les 4 derniers chiffres de la carte sont enregistrés (RG16).
      */
-    public function payer(MethodePaiement $methode, string $titulaire): void
+    public function payer(MethodePaiement $methode, string $titulaire, int $idUtilisateur): void
     {
         if ($this->statut() !== StatutCommande::EnAttente) {
             throw new ErreurMetier("Cette commande n'est pas en attente de paiement");
@@ -81,7 +97,7 @@ final class Commande extends Entite
             throw new ErreurMetier('Le nom du titulaire est obligatoire');
         }
         $autorisation = PrestatairePaiementSimule::autoriser($methode, $this->montantTotal());
-        Paiement::enregistrerPaiement($this->id(), $methode, $autorisation['jeton'], $autorisation['carte_4_derniers'], $titulaire);
+        Paiement::enregistrerPaiement($this->id(), $methode, $autorisation['jeton'], $autorisation['carte_4_derniers'], $titulaire, $idUtilisateur);
     }
 
     // ------------------------------------------------------------ administration

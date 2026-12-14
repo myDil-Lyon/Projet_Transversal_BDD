@@ -17,7 +17,7 @@ final class TableauDeBordController extends Controller
             'titre'       => 'Administration',
             'indicateurs' => Commande::tableauDeBord(),
             'aExpedier'   => Commande::toutes(StatutCommande::Payee),
-            'alertes'     => Produit::alerteStockFaible(5),
+            'alertes'     => Produit::alerteStockFaible(10),
         ]);
     }
 }

@@ -56,7 +56,7 @@ UPDATE commandes SET statut = 'payee' WHERE id_commande = @cmd;
 
 SELECT '=== 8. Expédition puis livraison : commande et livraison synchronisées ===' AS test;
 CALL passerCommande(2, 1, '[{"id_produit": 2, "quantite": 1}]', @cmd2);
-CALL enregistrerPaiement(@cmd2, 'carte', 'tok_test', '1111', 'Alice Martin');
+CALL enregistrerPaiement(@cmd2, 'carte', 'tok_test', '1111', 'Alice Martin', NULL);
 CALL expedierCommande(@cmd2, 'Chronopost', 'XY123456');
 SELECT c.statut AS commande_expediee, l.statut AS livraison_expediee, l.transporteur
   FROM commandes c JOIN livraisons l ON l.id_commande = c.id_commande WHERE c.id_commande = @cmd2;

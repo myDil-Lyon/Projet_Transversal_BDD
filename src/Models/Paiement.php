@@ -16,9 +16,9 @@ final class Paiement extends Entite
     public function datePaiement(): \DateTimeImmutable { return $this->date('date_paiement'); }
     public function carteMasquee(): ?string { return $this->ligne['carte_masquee'] ?? null; }
 
-    public static function enregistrerPaiement(int $idCommande, MethodePaiement $methode, string $jeton, ?string $carte4Derniers, string $titulaire): void
+    public static function enregistrerPaiement(int $idCommande, MethodePaiement $methode, string $jeton, ?string $carte4Derniers, string $titulaire, int $idUtilisateur): void
     {
-        Database::appeler('enregistrerPaiement', [$idCommande, $methode->value, $jeton, $carte4Derniers, $titulaire]);
+        Database::appeler('enregistrerPaiement', [$idCommande, $methode->value, $jeton, $carte4Derniers, $titulaire, $idUtilisateur]);
     }
 
     /** @return list<self> */

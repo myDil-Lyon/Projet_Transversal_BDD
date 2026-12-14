@@ -162,10 +162,10 @@ INSERT INTO utilisateurs_adresses (id_utilisateur, id_adresse, libelle, par_defa
 -- (le stock, le montant total et l'historique sont gérés par les triggers)
 -- ---------------------------------------------------------------------
 CALL passerCommande(2, 1, '[{"id_produit": 1, "quantite": 1}, {"id_produit": 5, "quantite": 2}]', @c1);
-CALL enregistrerPaiement(@c1, 'carte', 'tok_demo_0001', '4242', 'Alice Martin');
+CALL enregistrerPaiement(@c1, 'carte', 'tok_demo_0001', '4242', 'Alice Martin', NULL);
 
 CALL passerCommande(3, 3, '[{"id_produit": 21, "quantite": 1}, {"id_produit": 71, "quantite": 1}, {"id_produit": 76, "quantite": 3}]', @c2);
-CALL enregistrerPaiement(@c2, 'paypal', 'pp_demo_0002', NULL, 'Karim Benali');
+CALL enregistrerPaiement(@c2, 'paypal', 'pp_demo_0002', NULL, 'Karim Benali', NULL);
 CALL expedierCommande(@c2, 'Colissimo', '6A12345678901');   -- commande ET livraison passent à « expediee »
 
 CALL passerCommande(2, 2, '[{"id_produit": 11, "quantite": 1}]', @c3);
@@ -173,7 +173,7 @@ CALL annulerCommande(@c3, 2);   -- => le PC est remis en stock par trigger
 
 -- Commande livrée d'Alice : elle peut donc laisser un avis sur ses produits
 CALL passerCommande(2, 1, '[{"id_produit": 3, "quantite": 1}, {"id_produit": 5, "quantite": 1}]', @c4);
-CALL enregistrerPaiement(@c4, 'carte', 'tok_demo_0004', '4242', 'Alice Martin');
+CALL enregistrerPaiement(@c4, 'carte', 'tok_demo_0004', '4242', 'Alice Martin', NULL);
 CALL expedierCommande(@c4, 'Chronopost', 'XY987654321FR');
 CALL confirmerLivraison(@c4);
 

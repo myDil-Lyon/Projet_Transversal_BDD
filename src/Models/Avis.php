@@ -15,6 +15,7 @@ final class Avis extends Entite
     public function idUtilisateur(): ?int { return isset($this->ligne['id_utilisateur']) ? (int) $this->ligne['id_utilisateur'] : null; }
     public function idProduit(): ?int { return isset($this->ligne['id_produit']) ? (int) $this->ligne['id_produit'] : null; }
     public function produit(): ?string { return $this->ligne['produit'] ?? null; }
+    public function produitEnVente(): bool { return (bool) ($this->ligne['actif'] ?? true); }
 
     /** @return list<self> avis publics (auteur affiché « Alice M. ») */
     public static function pourProduit(int $idProduit): array
@@ -26,7 +27,7 @@ final class Avis extends Entite
     public static function tous(): array
     {
         return self::depuisLignes(Database::lignes(
-            "SELECT a.id_utilisateur, a.id_produit, p.nom AS produit, CONCAT(u.prenom, ' ', u.nom) AS auteur,
+            "SELECT a.id_utilisateur, a.id_produit, p.nom AS produit, p.actif, CONCAT(u.prenom, ' ', u.nom) AS auteur,
                     a.note, a.commentaire, a.date_avis
                FROM avis a
                JOIN v_utilisateurs u ON u.id_utilisateur = a.id_utilisateur

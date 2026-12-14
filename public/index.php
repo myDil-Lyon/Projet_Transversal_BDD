@@ -76,4 +76,5 @@ $r->get('/admin/avis',                          [Admin\AvisController::class, 'i
 $r->post('/admin/avis/{utilisateur}/{produit}/supprimer', [Admin\AvisController::class, 'supprimer']);
 $r->get('/admin/rapports',                      [Admin\RapportController::class, 'index']);
 
+App\Core\Auth::synchroniser();
 $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

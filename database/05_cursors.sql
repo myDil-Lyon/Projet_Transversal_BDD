@@ -134,7 +134,8 @@ END$$
 -- ---------------------------------------------------------------------
 -- Bonus : rapportVentesMensuel
 -- Curseur sur les catégories ; pour chacune, calcule le CA et le nombre
--- d'articles vendus sur le mois (commandes non annulées).
+-- d'articles vendus sur le mois (commandes payées, expédiées ou livrées,
+-- comme le chiffre d'affaires du tableau de bord).
 -- ---------------------------------------------------------------------
 CREATE PROCEDURE rapportVentesMensuel(IN p_annee INT, IN p_mois INT)
 BEGIN
@@ -181,7 +182,7 @@ BEGIN
       JOIN commandes c ON c.id_commande = d.id_commande
       JOIN produits  p ON p.id_produit  = d.id_produit
      WHERE p.id_categorie = v_id_cat
-       AND c.statut <> 'annulee'
+       AND c.statut IN ('payee', 'expediee', 'livree')
        AND c.date_commande >= v_debut
        AND c.date_commande <  v_debut + INTERVAL 1 MONTH;
 

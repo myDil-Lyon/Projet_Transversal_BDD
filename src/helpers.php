@@ -55,3 +55,9 @@ function page_active(string $chemin, bool $exact = false): string
     $actif = $exact ? $courant === $chemin : ($courant === $chemin || str_starts_with($courant, $chemin . '/'));
     return $actif ? ' aria-current="page"' : '';
 }
+
+/** « 1 produit », « 3 produits ». */
+function pluriel(int $n, string $mot): string
+{
+    return $n . ' ' . $mot . ($n > 1 ? 's' : '');
+}

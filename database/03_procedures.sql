@@ -134,7 +134,8 @@ CREATE PROCEDURE enregistrerPaiement(
   IN p_methode      VARCHAR(20),
   IN p_jeton        VARCHAR(255),
   IN p_4_derniers   CHAR(4),
-  IN p_titulaire    VARCHAR(150)
+  IN p_titulaire    VARCHAR(150),
+  IN p_id_utilisateur INT UNSIGNED     -- NULL pour un admin
 )
 BEGIN
   DECLARE v_statut VARCHAR(20);
@@ -145,7 +146,14 @@ BEGIN
     RESIGNAL;
   END;
 
-  SELECT statut INTO v_statut FROM commandes WHERE id_commande = p_id_commande;
+  -- un client ne peut payer que SES commandes
+  IF p_id_utilisateur IS NULL AND SUBSTRING_INDEX(USER(), '@', 1) NOT IN ('app_admin', 'root') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Identifiant de client obligatoire';
+  END IF;
+
+  SELECT statut INTO v_statut FROM commandes
+   WHERE id_commande = p_id_commande
+     AND (p_id_utilisateur IS NULL OR id_utilisateur = p_id_utilisateur);
 
   IF v_statut IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande inexistante';
@@ -190,7 +198,13 @@ BEGIN
    WHERE id_commande = p_id_commande
      AND (p_id_utilisateur IS NULL OR id_utilisateur = p_id_utilisateur);
 
+  -- aucune ligne modifiée : commande absente, ou déjà annulée
   IF ROW_COUNT() = 0 THEN
+    IF EXISTS (SELECT 1 FROM commandes
+                WHERE id_commande = p_id_commande
+                  AND (p_id_utilisateur IS NULL OR id_utilisateur = p_id_utilisateur)) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette commande est déjà annulée';
+    END IF;
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande introuvable';
   END IF;
 END$$
@@ -221,6 +235,9 @@ BEGIN
 
   UPDATE commandes SET statut = 'expediee' WHERE id_commande = p_id_commande;
   IF ROW_COUNT() = 0 THEN
+    IF EXISTS (SELECT 1 FROM commandes WHERE id_commande = p_id_commande) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette commande est déjà expédiée';
+    END IF;
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande introuvable';
   END IF;
 
@@ -244,6 +261,9 @@ BEGIN
 
   UPDATE commandes SET statut = 'livree' WHERE id_commande = p_id_commande;
   IF ROW_COUNT() = 0 THEN
+    IF EXISTS (SELECT 1 FROM commandes WHERE id_commande = p_id_commande) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette commande est déjà livrée';
+    END IF;
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Commande introuvable';
   END IF;
 
@@ -297,8 +317,9 @@ END$$
 --     Au 5e échec d'affilée, le compte est bloqué 15 minutes. Si un blocage
 --     précédent est terminé, le compteur repart de 1.
 --   reinitialiserEchecsConnexion : à appeler après une connexion réussie.
---   Aucune erreur si l'e-mail est inconnu : l'appelant ne doit pas pouvoir
---   deviner quels comptes existent.
+--   Aucune erreur si l'e-mail est inconnu. Limite connue : le site annonce
+--   le blocage, ce qui n'arrive que pour un compte existant (choix fait pour
+--   que le client légitime sache pourquoi il ne peut plus se connecter).
 -- ---------------------------------------------------------------------
 CREATE PROCEDURE enregistrerEchecConnexion(IN p_email VARCHAR(255))
 BEGIN
@@ -351,7 +372,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Adresse incomplète';
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM utilisateurs WHERE id_utilisateur = p_id_utilisateur) THEN
+  IF NOT EXISTS (SELECT 1 FROM utilisateurs WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Utilisateur inconnu ou désactivé';
   END IF;
 

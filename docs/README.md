@@ -4,7 +4,7 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 
 | Document | Contenu |
 |---|---|
-| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG22), MCD Merise, justification des cardinalités |
+| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG23), MCD Merise, justification des cardinalités |
 | [02_MLD.md](02_MLD.md) | Passage MCD → MLD, schéma relationnel, clés étrangères et ON DELETE, normalisation |
 | [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Toutes les colonnes, vues, fonctions, procédures, triggers et rôles |
 | [04_UML.md](04_UML.md) | Diagramme de cas d'utilisation complet (33 cas), diagramme de classes, diagramme d'états d'une commande |

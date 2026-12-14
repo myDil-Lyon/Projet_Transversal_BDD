@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\ErreurMetier;
 use App\Models\Categorie;
+use App\Models\Commande;
 use App\Models\Produit;
 
 final class CatalogueController extends Controller
@@ -44,7 +45,7 @@ final class CatalogueController extends Controller
             'titre'     => $produit->nom(),
             'produit'   => $produit,
             'avis'      => $produit->avisProduit(),
-            'peutNoter' => Auth::estConnecte(),
+            'peutNoter' => Auth::estConnecte() && Commande::produitRecu((int) Auth::id(), $id),
         ]);
     }
 

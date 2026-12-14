@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\ErreurMetier;
 use App\Models\Commande;
+use App\Models\Produit;
 use App\Models\StatutCommande;
 use App\Models\Utilisateur;
 
@@ -121,10 +122,13 @@ final class CompteController extends Controller
             $this->introuvable('Commande introuvable');
             return;
         }
+        $lignes = $commande->lignes($client->id());
         $this->afficher('compte/commande', [
             'titre'    => "Commande n° {$id}",
             'commande' => $commande,
-            'lignes'   => $commande->lignes($client->id()),
+            'lignes'   => $lignes,
+            // les produits retirés de la vente n'ont plus de page
+            'enVente'  => Produit::trouverPlusieurs(array_map(fn ($l) => $l->idProduit(), $lignes)),
             'livree'   => $commande->statut() === StatutCommande::Livree,
         ]);
     }

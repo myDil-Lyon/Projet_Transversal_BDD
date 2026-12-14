@@ -25,7 +25,7 @@ final class CommandeController extends Controller
             // un panier envoyé mais rejeté (quantité hors limites, format invalide) n'est pas un panier vide
             $vide = in_array($brut, ['', '[]', '{}'], true);
             Session::flash('erreur', $vide ? 'Votre panier est vide.'
-                : 'Votre panier n\'est pas valide : 99 articles maximum par produit. Corrigez les quantités.');
+                : 'Votre panier n\'est pas valide : 50 produits différents et 99 exemplaires par produit au maximum.');
             $this->rediriger('/');
         }
         Session::set('panier', $panier->versJson());
@@ -113,11 +113,11 @@ final class CommandeController extends Controller
             return;
         }
         $methode = MethodePaiement::tryFrom($this->texte('methode'));
-        $this->tenter(function () use ($commande, $methode) {
+        $this->tenter(function () use ($commande, $methode, $idUtilisateur) {
             if ($methode === null) {
                 throw new ErreurMetier('Choisissez un moyen de paiement');
             }
-            $commande->payer($methode, $this->texte('titulaire'));
+            $commande->payer($methode, $this->texte('titulaire'), $idUtilisateur);
         }, 'Paiement accepté. Merci pour votre commande !', "/mon-compte/commandes/{$id}", "/commande/{$id}/paiement");
     }
 }
