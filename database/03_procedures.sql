@@ -305,4 +305,244 @@ BEGIN
    ORDER BY id_commande, id_produit;
 END$$
 
+-- ---------------------------------------------------------------------
+-- Fournisseurs : deux entrées possibles
+--   1. inscription en ligne, puis décision de l'administrateur ;
+--   2. compte créé par l'administrateur, activé par une invitation.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE creerCompteFournisseur(
+  IN  p_nom            VARCHAR(100),
+  IN  p_prenom         VARCHAR(100),
+  IN  p_email          VARCHAR(255),
+  IN  p_hash           VARCHAR(255),
+  IN  p_boutique       VARCHAR(150),
+  OUT p_id_utilisateur INT UNSIGNED
+)
+BEGIN
+  IF TRIM(COALESCE(p_nom, '')) = '' OR TRIM(COALESCE(p_prenom, '')) = ''
+     OR TRIM(COALESCE(p_boutique, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le nom, le prénom et la boutique sont obligatoires';
+  END IF;
+
+  IF p_email NOT REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Adresse e-mail invalide';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM utilisateurs WHERE email = LOWER(TRIM(p_email))) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette adresse e-mail est déjà utilisée';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM fournisseurs WHERE nom_boutique = TRIM(p_boutique)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ce nom de boutique est déjà pris';
+  END IF;
+
+  INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role)
+  VALUES (TRIM(p_nom), TRIM(p_prenom), LOWER(TRIM(p_email)), p_hash, 'fournisseur');
+
+  SET p_id_utilisateur = LAST_INSERT_ID();
+END$$
+
+CREATE PROCEDURE inscrireFournisseur(
+  IN  p_nom            VARCHAR(100),
+  IN  p_prenom         VARCHAR(100),
+  IN  p_email          VARCHAR(255),
+  IN  p_hash           VARCHAR(255),
+  IN  p_boutique       VARCHAR(150),
+  IN  p_justification  VARCHAR(1000),
+  OUT p_id_utilisateur INT UNSIGNED
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  IF CHAR_LENGTH(TRIM(COALESCE(p_justification, ''))) < 20 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Présentez votre activité (20 caractères au moins)';
+  END IF;
+
+  START TRANSACTION;
+  CALL creerCompteFournisseur(p_nom, p_prenom, p_email, p_hash, p_boutique, p_id_utilisateur);
+  INSERT INTO fournisseurs (id_utilisateur, nom_boutique, justification)
+  VALUES (p_id_utilisateur, TRIM(p_boutique), TRIM(p_justification));
+  COMMIT;
+END$$
+
+-- Compte créé par l'administrateur : approuvé d'office, sans mot de passe
+-- utilisable ('!' ne correspond à aucun) tant que l'invitation n'est pas suivie
+CREATE PROCEDURE inviterFournisseur(
+  IN  p_nom            VARCHAR(100),
+  IN  p_prenom         VARCHAR(100),
+  IN  p_email          VARCHAR(255),
+  IN  p_boutique       VARCHAR(150),
+  IN  p_empreinte      CHAR(64),
+  OUT p_id_utilisateur INT UNSIGNED
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  CALL creerCompteFournisseur(p_nom, p_prenom, p_email, '!', p_boutique, p_id_utilisateur);
+  INSERT INTO fournisseurs (id_utilisateur, nom_boutique, statut, jeton_invitation, invitation_expire)
+  VALUES (p_id_utilisateur, TRIM(p_boutique), 'approuve', p_empreinte, NOW() + INTERVAL 7 DAY);
+  COMMIT;
+END$$
+
+CREATE PROCEDURE renouvelerInvitation(IN p_id_utilisateur INT UNSIGNED, IN p_empreinte CHAR(64))
+BEGIN
+  UPDATE fournisseurs f
+    JOIN utilisateurs u ON u.id_utilisateur = f.id_utilisateur
+     SET f.jeton_invitation = p_empreinte, f.invitation_expire = NOW() + INTERVAL 7 DAY
+   WHERE f.id_utilisateur = p_id_utilisateur AND u.mot_de_passe_hash = '!';
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ce compte a déjà été activé';
+  END IF;
+END$$
+
+-- L'invité choisit son mot de passe : le jeton ne sert qu'une fois
+CREATE PROCEDURE activerInvitation(
+  IN  p_empreinte      CHAR(64),
+  IN  p_hash           VARCHAR(255),
+  OUT p_email          VARCHAR(255)
+)
+BEGIN
+  DECLARE v_id INT UNSIGNED;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  SELECT MAX(id_utilisateur) INTO v_id FROM fournisseurs
+   WHERE jeton_invitation = p_empreinte AND invitation_expire > NOW();
+  IF v_id IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invitation invalide ou expirée';
+  END IF;
+
+  UPDATE utilisateurs SET mot_de_passe_hash = p_hash WHERE id_utilisateur = v_id;
+  UPDATE fournisseurs SET jeton_invitation = NULL, invitation_expire = NULL WHERE id_utilisateur = v_id;
+  SELECT email INTO p_email FROM utilisateurs WHERE id_utilisateur = v_id;
+  COMMIT;
+END$$
+
+CREATE PROCEDURE deciderFournisseur(IN p_id_utilisateur INT UNSIGNED, IN p_approuve BOOLEAN)
+BEGIN
+  UPDATE fournisseurs SET statut = IF(p_approuve, 'approuve', 'refuse')
+   WHERE id_utilisateur = p_id_utilisateur AND statut = 'en_attente';
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette demande n''est plus en attente';
+  END IF;
+END$$
+
+-- ---------------------------------------------------------------------
+-- Espace fournisseur : un fournisseur ne voit et ne modifie que SES produits
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE maBoutique(IN p_id_fournisseur INT UNSIGNED)
+BEGIN
+  SELECT nom_boutique, statut FROM fournisseurs WHERE id_utilisateur = p_id_fournisseur;
+END$$
+
+CREATE PROCEDURE produitsFournisseur(IN p_id_fournisseur INT UNSIGNED)
+BEGIN
+  SELECT p.id_produit, p.nom, p.description, p.prix, p.stock, p.image_url, p.actif,
+         p.validation, p.motif_refus, c.id_categorie, c.nom AS categorie
+    FROM produits p
+    JOIN categories c ON c.id_categorie = p.id_categorie
+   WHERE p.id_fournisseur = p_id_fournisseur
+   ORDER BY p.nom;
+END$$
+
+-- Le produit est créé « en attente » dans la même transaction : il n'est
+-- jamais visible avant la décision de l'administrateur
+CREATE PROCEDURE ajouterProduitFournisseur(
+  IN  p_id_fournisseur INT UNSIGNED,
+  IN  p_id_categorie   INT UNSIGNED,
+  IN  p_nom            VARCHAR(150),
+  IN  p_description    TEXT,
+  IN  p_prix           DECIMAL(10,2),
+  IN  p_stock          INT,
+  IN  p_image_url      VARCHAR(255),
+  OUT p_id_produit     INT UNSIGNED
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  IF NOT EXISTS (SELECT 1 FROM fournisseurs
+                  WHERE id_utilisateur = p_id_fournisseur AND statut = 'approuve') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Votre boutique n''est pas encore approuvée';
+  END IF;
+
+  START TRANSACTION;
+  CALL ajouterProduit(p_id_categorie, p_nom, p_description, p_prix, p_stock, p_image_url, p_id_produit);
+  UPDATE produits SET id_fournisseur = p_id_fournisseur, validation = 'en_attente'
+   WHERE id_produit = p_id_produit;
+  COMMIT;
+END$$
+
+-- Changer la fiche ou le prix renvoie le produit en validation ;
+-- changer seulement le stock ne le retire pas du catalogue
+CREATE PROCEDURE modifierProduitFournisseur(
+  IN p_id_fournisseur INT UNSIGNED,
+  IN p_id_produit     INT UNSIGNED,
+  IN p_id_categorie   INT UNSIGNED,
+  IN p_nom            VARCHAR(150),
+  IN p_description    TEXT,
+  IN p_prix           DECIMAL(10,2),
+  IN p_stock          INT,
+  IN p_image_url      VARCHAR(255)
+)
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM produits p
+                   JOIN fournisseurs f ON f.id_utilisateur = p.id_fournisseur
+                  WHERE p.id_produit = p_id_produit AND p.id_fournisseur = p_id_fournisseur
+                    AND f.statut = 'approuve') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Produit introuvable';
+  END IF;
+
+  IF TRIM(COALESCE(p_nom, '')) = '' OR p_prix IS NULL OR p_prix < 0
+     OR p_stock IS NULL OR p_stock < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nom obligatoire, prix et stock positifs';
+  END IF;
+
+  -- validation est affectée en premier : la comparaison lit les anciennes valeurs
+  UPDATE produits
+     SET validation = IF(id_categorie <=> p_id_categorie AND nom <=> TRIM(p_nom)
+                         AND description <=> p_description AND prix <=> p_prix
+                         AND image_url <=> p_image_url, validation, 'en_attente'),
+         motif_refus = IF(validation = 'en_attente', NULL, motif_refus),
+         id_categorie = p_id_categorie, nom = TRIM(p_nom), description = p_description,
+         prix = p_prix, stock = p_stock, image_url = p_image_url
+   WHERE id_produit = p_id_produit;
+END$$
+
+-- Décision de l'administrateur sur un produit
+CREATE PROCEDURE validerProduit(
+  IN p_id_produit INT UNSIGNED,
+  IN p_accepte    BOOLEAN,
+  IN p_motif      VARCHAR(255)
+)
+BEGIN
+  IF NOT p_accepte AND TRIM(COALESCE(p_motif, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Indiquez le motif du refus';
+  END IF;
+
+  UPDATE produits
+     SET validation  = IF(p_accepte, 'valide', 'refuse'),
+         motif_refus = IF(p_accepte, NULL, TRIM(p_motif))
+   WHERE id_produit = p_id_produit AND validation = 'en_attente';
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ce produit n''est pas en attente de validation';
+  END IF;
+END$$
+
 DELIMITER ;

@@ -76,6 +76,15 @@ final class ProduitController extends Controller
             $actif ? 'Produit remis en vente.' : 'Produit retiré de la vente.', "/admin/produits/{$id}");
     }
 
+    public function validation(int $id): void
+    {
+        $this->verifierCsrf();
+        $produit = $this->produit($id);
+        $accepte = $this->texte('decision') === 'accepter';
+        $this->tenter(fn () => $produit->valider($accepte, $this->texte('motif')),
+            $accepte ? 'Produit accepté : il est en ligne.' : 'Produit refusé.', "/admin/produits/{$id}");
+    }
+
     /** @return array{float, int} */
     private function prixEtStock(): array
     {

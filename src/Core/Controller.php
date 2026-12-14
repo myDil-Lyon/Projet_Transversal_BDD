@@ -51,6 +51,16 @@ abstract class Controller
         return $id;
     }
 
+    protected function exigerFournisseur(): int
+    {
+        $id = $this->exigerConnexion();
+        if (!Auth::estFournisseur()) {
+            $this->afficher('erreurs/403', ['titre' => 'Accès refusé'], 403);
+            exit;
+        }
+        return $id;
+    }
+
     /** Tout formulaire POST doit porter le jeton CSRF de la session. */
     protected function verifierCsrf(): void
     {

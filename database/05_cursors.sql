@@ -25,7 +25,7 @@ BEGIN
     SELECT id_produit, nom, prix, stock, image_url
       FROM produits
      WHERE id_categorie = p_id_categorie
-       AND actif = TRUE
+       AND actif = TRUE AND validation = 'valide'
      ORDER BY nom;
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fini = TRUE;
@@ -91,7 +91,7 @@ BEGIN
     SELECT p.id_produit, p.nom, c.nom, p.stock
       FROM produits p
       JOIN categories c ON c.id_categorie = p.id_categorie
-     WHERE p.actif = TRUE
+     WHERE p.actif = TRUE AND p.validation = 'valide'
        AND p.stock < p_seuil
      ORDER BY p.stock, p.nom;
 

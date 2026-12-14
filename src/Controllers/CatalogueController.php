@@ -42,6 +42,11 @@ final class CatalogueController extends Controller
     }
 
     /** Auteurs et licences des photos (obligation des licences Creative Commons). */
+    public function securite(): void
+    {
+        $this->afficher('securite', ['titre' => 'Sécurité et données']);
+    }
+
     public function creditsPhotos(): void
     {
         $fichier = dirname(__DIR__, 2) . '/public/img/produits/credits.json';

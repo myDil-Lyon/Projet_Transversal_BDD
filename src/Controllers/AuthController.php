@@ -14,7 +14,7 @@ final class AuthController extends Controller
     public function connexion(): void
     {
         if (Auth::estConnecte()) {
-            $this->rediriger(Auth::estAdmin() ? '/admin/commandes' : '/mon-compte');
+            $this->rediriger(Auth::accueil());
         }
         $this->afficher('auth/connexion', ['titre' => 'Connexion']);
     }
@@ -74,6 +74,6 @@ final class AuthController extends Controller
     {
         $cible = Session::get('apres_connexion');
         Session::retirer('apres_connexion');
-        return is_string($cible) ? $cible : (Auth::estAdmin() ? '/admin/commandes' : '/mon-compte');
+        return is_string($cible) ? $cible : Auth::accueil();
     }
 }

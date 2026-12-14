@@ -1,20 +1,34 @@
 -- =====================================================================
--- 01 - Schéma : 7 tables, clés et contraintes
+-- 01 - Schéma : 8 tables, clés et contraintes
 -- =====================================================================
 USE ecommerce;
 SET NAMES utf8mb4;
 
--- Utilisateurs (administrateurs et clients)
+-- Utilisateurs (administrateurs, clients et fournisseurs)
 CREATE TABLE utilisateurs (
   id_utilisateur     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nom                VARCHAR(100) NOT NULL,
   prenom             VARCHAR(100) NOT NULL,
   email              VARCHAR(255) NOT NULL,
   mot_de_passe_hash  VARCHAR(255) NOT NULL,          -- password_hash() côté PHP, jamais en clair
-  role               ENUM('admin','client') NOT NULL DEFAULT 'client',
+  role               ENUM('admin','client','fournisseur') NOT NULL DEFAULT 'client',
   actif              BOOLEAN NOT NULL DEFAULT TRUE,
   date_creation      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_utilisateurs_email UNIQUE (email)
+) ENGINE=InnoDB;
+
+CREATE TABLE fournisseurs (
+  id_utilisateur     INT UNSIGNED PRIMARY KEY,        -- un compte = au plus une boutique
+  nom_boutique       VARCHAR(150) NOT NULL,
+  justification      VARCHAR(1000) NULL,              -- saisie à l'inscription en ligne
+  statut             ENUM('en_attente','approuve','refuse') NOT NULL DEFAULT 'en_attente',
+  date_demande       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  jeton_invitation   CHAR(64) NULL,                   -- empreinte SHA-256, jamais le jeton lui-même
+  invitation_expire  DATETIME NULL,
+  CONSTRAINT fk_fournisseurs_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE,
+  CONSTRAINT uq_fournisseurs_boutique UNIQUE (nom_boutique),
+  CONSTRAINT uq_fournisseurs_jeton UNIQUE (jeton_invitation)
 ) ENGINE=InnoDB;
 
 CREATE TABLE categories (
@@ -33,6 +47,11 @@ CREATE TABLE produits (
   stock         INT NOT NULL DEFAULT 0,
   image_url     VARCHAR(255) NULL,
   actif         BOOLEAN NOT NULL DEFAULT TRUE,     -- FALSE : retiré de la vente
+  id_fournisseur INT UNSIGNED NULL,                -- NULL : produit de Comptoir
+  validation    ENUM('en_attente','valide','refuse') NOT NULL DEFAULT 'valide',
+  motif_refus   VARCHAR(255) NULL,
+  CONSTRAINT fk_produits_fournisseur FOREIGN KEY (id_fournisseur)
+    REFERENCES fournisseurs (id_utilisateur) ON DELETE RESTRICT,
   CONSTRAINT fk_produits_categorie FOREIGN KEY (id_categorie)
     REFERENCES categories (id_categorie) ON DELETE RESTRICT,
   CONSTRAINT ck_produits_prix  CHECK (prix >= 0),

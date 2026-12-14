@@ -17,7 +17,7 @@ BEGIN
   DECLARE v_actif BOOLEAN;
   DECLARE v_msg   VARCHAR(255);
 
-  SELECT stock, prix, actif INTO v_stock, v_prix, v_actif
+  SELECT stock, prix, actif AND validation = 'valide' INTO v_stock, v_prix, v_actif
     FROM produits
    WHERE id_produit = NEW.id_produit
      FOR UPDATE;       -- verrou : deux clients ne peuvent pas acheter le même dernier article

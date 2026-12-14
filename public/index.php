@@ -9,6 +9,7 @@ use App\Controllers\AuthController;
 use App\Controllers\CatalogueController;
 use App\Controllers\CommandeController;
 use App\Controllers\CompteController;
+use App\Controllers\FournisseurController;
 use App\Core\Router;
 
 $r = new Router();
@@ -18,6 +19,19 @@ $r->get('/',                      [CatalogueController::class, 'accueil']);
 $r->get('/categorie/{id}',        [CatalogueController::class, 'categorie']);
 $r->get('/produit/{id}',          [CatalogueController::class, 'produit']);
 $r->get('/credits-photos',        [CatalogueController::class, 'creditsPhotos']);
+
+$r->get('/securite',              [CatalogueController::class, 'securite']);
+
+// Fournisseurs : inscription, invitation, puis leurs produits
+$r->get('/devenir-fournisseur',   [FournisseurController::class, 'devenir']);
+$r->post('/devenir-fournisseur',  [FournisseurController::class, 'inscrire']);
+$r->get('/invitation',            [FournisseurController::class, 'invitation']);
+$r->post('/invitation',           [FournisseurController::class, 'activer']);
+$r->get('/fournisseur',                   [FournisseurController::class, 'produits']);
+$r->get('/fournisseur/produits/nouveau',  [FournisseurController::class, 'nouveau']);
+$r->post('/fournisseur/produits',         [FournisseurController::class, 'creer']);
+$r->get('/fournisseur/produits/{id}',     [FournisseurController::class, 'fiche']);
+$r->post('/fournisseur/produits/{id}',    [FournisseurController::class, 'modifier']);
 
 // Compte : inscription, connexion, déconnexion
 $r->get('/connexion',             [AuthController::class, 'connexion']);
@@ -51,5 +65,11 @@ $r->post('/admin/produits',                     [Admin\ProduitController::class,
 $r->get('/admin/produits/{id}',                 [Admin\ProduitController::class, 'fiche']);
 $r->post('/admin/produits/{id}',                [Admin\ProduitController::class, 'modifier']);
 $r->post('/admin/produits/{id}/activation',     [Admin\ProduitController::class, 'activation']);
+
+$r->post('/admin/produits/{id}/validation',     [Admin\ProduitController::class, 'validation']);
+$r->get('/admin/fournisseurs',                  [Admin\FournisseurController::class, 'index']);
+$r->post('/admin/fournisseurs',                 [Admin\FournisseurController::class, 'inviter']);
+$r->post('/admin/fournisseurs/{id}/decision',   [Admin\FournisseurController::class, 'decider']);
+$r->post('/admin/fournisseurs/{id}/relance',    [Admin\FournisseurController::class, 'relancer']);
 
 $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

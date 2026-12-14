@@ -7,9 +7,14 @@ enum Role: string
 {
     case Admin  = 'admin';
     case Client = 'client';
+    case Fournisseur = 'fournisseur';
 
     public function libelle(): string
     {
-        return $this === self::Admin ? 'Administrateur' : 'Client';
+        return match ($this) {
+            self::Admin       => 'Administrateur',
+            self::Client      => 'Client',
+            self::Fournisseur => 'Fournisseur',
+        };
     }
 }

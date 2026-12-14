@@ -39,6 +39,17 @@ final class Auth
         return (Session::get('utilisateur')['role'] ?? null) === Role::Admin->value;
     }
 
+    public static function estFournisseur(): bool
+    {
+        return (Session::get('utilisateur')['role'] ?? null) === Role::Fournisseur->value;
+    }
+
+    /** Page d'arrivée selon le rôle. */
+    public static function accueil(): string
+    {
+        return self::estAdmin() ? '/admin/commandes' : (self::estFournisseur() ? '/fournisseur' : '/mon-compte');
+    }
+
     public static function id(): ?int
     {
         $u = Session::get('utilisateur');

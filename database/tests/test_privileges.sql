@@ -16,3 +16,7 @@ UPDATE produits SET prix = 0;                              -- ERREUR ATTENDUE : 
 CALL ajouterProduit(1, 'Pirate', NULL, 0, 1, NULL, @x);    -- ERREUR ATTENDUE : execute denied
 CALL expedierCommande(1, 'x', 'y');                        -- ERREUR ATTENDUE : execute denied
 CALL exporterCommandesCSV(CURDATE(), CURDATE());           -- ERREUR ATTENDUE : execute denied
+
+-- Compte app_fournisseur : mysql -uapp_fournisseur -p --force ecommerce
+--   autorisé : CALL produitsFournisseur(5);
+--   refusé   : SELECT * FROM produits;   CALL validerProduit(1, TRUE, NULL);

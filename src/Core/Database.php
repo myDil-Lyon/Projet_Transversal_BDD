@@ -8,9 +8,10 @@ use PDOException;
 use PDOStatement;
 
 /**
- * Accès à MySQL. Deux connexions distinctes, une par rôle MySQL :
+ * Accès à MySQL. Trois connexions distinctes, une par rôle MySQL :
  *   - 'client' : compte app_client (vues du catalogue + procédures autorisées)
  *   - 'admin'  : compte app_admin  (back-office)
+ *   - 'fournisseur' : compte app_fournisseur (ses produits, par procédures)
  * Le principe du moindre privilège est donc appliqué jusque dans MySQL.
  *
  * Toutes les requêtes sont préparées : aucune valeur n'est concaténée.
@@ -20,6 +21,7 @@ final class Database
 {
     public const CLIENT = 'client';
     public const ADMIN  = 'admin';
+    public const FOURNISSEUR = 'fournisseur';
 
     /** @var array<string, PDO> */
     private static array $connexions = [];
@@ -27,7 +29,7 @@ final class Database
     public static function connexion(string $role = self::CLIENT): PDO
     {
         if (!isset(self::$connexions[$role])) {
-            $prefixe = $role === self::ADMIN ? 'DB_ADMIN' : 'DB_CLIENT';
+            $prefixe = 'DB_' . strtoupper($role);
             $dsn = sprintf(
                 'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
                 Config::get('DB_HOST', 'localhost'),

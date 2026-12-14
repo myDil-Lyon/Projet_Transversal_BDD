@@ -14,6 +14,7 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 | [08_guide_site.md](08_guide_site.md) | Visite du site en images |
 | [09_tests.md](09_tests.md) | Cas de test, résultats et captures |
 | [10_deploiement.md](10_deploiement.md) | Mise en ligne sur le serveur et vérifications |
+| [11_fournisseurs.md](11_fournisseurs.md) | Rôle fournisseur : parcours, base, sécurité |
 | [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas |
 | [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure et trigger |
 

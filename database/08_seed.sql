@@ -142,7 +142,15 @@ INSERT INTO utilisateurs (id_utilisateur, nom, prenom, email, mot_de_passe_hash,
  (1, 'Admin',  'Boutique', 'admin@boutique.test',    '$2y$12$LMqekYioiZkYHmtUG28aFuIqVcL/eYP9zfejanxKW3IJ6mJty7gZ6', 'admin'),
  (2, 'Martin', 'Alice',    'alice.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client'),
  (3, 'Benali', 'Karim',    'karim.benali@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client'),
- (4, 'Martin', 'Sofia',    'sofia.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client');
+ (4, 'Martin', 'Sofia',    'sofia.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client'),
+ (5, 'Durand', 'Nadia',    'nadia.durand@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'fournisseur'),
+ (6, 'Petit',  'Hugo',     'hugo.petit@mail.test',   '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'fournisseur');
+
+-- Une boutique approuvée (3 produits du catalogue) et une demande en attente
+INSERT INTO fournisseurs (id_utilisateur, nom_boutique, justification, statut) VALUES
+ (5, 'Atelier Nadia', 'Accessoires fabriqués à Lyon depuis 2022.',            'approuve'),
+ (6, 'Hugo Sport',    'Je revends du matériel de sport, avec facture et SAV.', 'en_attente');
+UPDATE produits SET id_fournisseur = 5 WHERE id_produit IN (11, 12, 13);
 
 -- ---------------------------------------------------------------------
 -- Commandes de démonstration, passées via les procédures

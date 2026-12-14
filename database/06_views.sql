@@ -9,16 +9,17 @@ SET NAMES utf8mb4;
 -- Catalogue public : produits en vente seulement
 CREATE OR REPLACE VIEW v_catalogue AS
 SELECT p.id_produit, p.nom, p.description, p.prix, p.stock, p.image_url,
-       c.id_categorie, c.nom AS categorie
+       c.id_categorie, c.nom AS categorie, f.nom_boutique AS boutique
   FROM produits p
   JOIN categories c ON c.id_categorie = p.id_categorie
- WHERE p.actif = TRUE;
+  LEFT JOIN fournisseurs f ON f.id_utilisateur = p.id_fournisseur
+ WHERE p.actif = TRUE AND p.validation = 'valide';
 
 CREATE OR REPLACE VIEW v_categories AS
 SELECT c.id_categorie, c.nom, c.description,
        COUNT(p.id_produit) AS nb_produits
   FROM categories c
-  LEFT JOIN produits p ON p.id_categorie = c.id_categorie AND p.actif = TRUE
+  LEFT JOIN produits p ON p.id_categorie = c.id_categorie AND p.actif = TRUE AND p.validation = 'valide'
  GROUP BY c.id_categorie, c.nom, c.description;
 
 -- Commandes avec le nom du client et le suivi de livraison
@@ -45,3 +46,10 @@ SELECT id_paiement, id_commande, montant, methode, statut, date_paiement,
        CASE WHEN carte_4_derniers IS NULL THEN NULL
             ELSE CONCAT('**** **** **** ', carte_4_derniers) END AS carte_masquee
   FROM paiements;
+
+-- Fournisseurs vus par l'administrateur : ni mot de passe ni jeton
+CREATE OR REPLACE VIEW v_fournisseurs AS
+SELECT f.id_utilisateur, f.nom_boutique, u.prenom, u.nom, u.email, f.justification,
+       f.statut, f.date_demande, u.mot_de_passe_hash = '!' AS invitation_en_attente
+  FROM fournisseurs f
+  JOIN utilisateurs u ON u.id_utilisateur = f.id_utilisateur;

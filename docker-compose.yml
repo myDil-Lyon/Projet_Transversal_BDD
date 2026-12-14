@@ -25,6 +25,13 @@ services:
     container_name: ecommerce-web
     restart: unless-stopped
     env_file: .env
+    environment:
+      # valeurs par défaut du développement (remplaçables dans .env)
+      DB_FOURNISSEUR_USER: ${DB_FOURNISSEUR_USER:-app_fournisseur}
+      DB_FOURNISSEUR_PASSWORD: ${DB_FOURNISSEUR_PASSWORD:-fournisseur_dev_password}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
     ports:
       - "8080:80"
     volumes:
@@ -32,6 +39,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  mailpit:                     # boîte mail de test : http://localhost:8025
+    image: axllent/mailpit
+    container_name: ecommerce-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
 
   phpmyadmin:
     image: phpmyadmin:5

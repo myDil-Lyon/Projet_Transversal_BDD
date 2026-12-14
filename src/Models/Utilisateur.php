@@ -6,7 +6,7 @@ namespace App\Models;
 use App\Core\Database;
 use App\Core\ErreurMetier;
 
-/** Compte client ou administrateur : inscription et connexion. */
+/** Compte client, fournisseur ou administrateur : inscription et connexion. */
 final class Utilisateur extends Entite
 {
     public const LONGUEUR_MIN_MOT_DE_PASSE = 8;
@@ -46,7 +46,7 @@ final class Utilisateur extends Entite
         return new self($ligne);
     }
 
-    private static function validerMotDePasse(string $motDePasse): void
+    public static function validerMotDePasse(string $motDePasse): void
     {
         if (mb_strlen($motDePasse) < self::LONGUEUR_MIN_MOT_DE_PASSE
             || !preg_match('/[A-Za-z]/', $motDePasse) || !preg_match('/\d/', $motDePasse)) {

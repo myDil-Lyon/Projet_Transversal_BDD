@@ -9,7 +9,10 @@ use App\Core\ErreurMetier;
 final class Produit extends Entite
 {
     private const COLONNES_ADMIN = 'p.id_produit, p.nom, p.description, p.prix, p.stock, p.image_url, p.actif,
-        c.id_categorie, c.nom AS categorie';
+        p.id_fournisseur, p.validation, p.motif_refus, c.id_categorie, c.nom AS categorie';
+
+    private const SOURCE_ADMIN = 'FROM produits p JOIN categories c ON c.id_categorie = p.id_categorie
+        LEFT JOIN v_fournisseurs f ON f.id_utilisateur = p.id_fournisseur';
 
     public function id(): int { return (int) $this->ligne['id_produit']; }
     public function nom(): string { return (string) $this->ligne['nom']; }
@@ -21,6 +24,19 @@ final class Produit extends Entite
     public function categorie(): string { return (string) $this->ligne['categorie']; }
     public function actif(): bool { return (bool) ($this->ligne['actif'] ?? true); }
     public function enStock(): bool { return $this->stock() > 0; }
+    public function boutique(): ?string { return $this->ligne['boutique'] ?? null; }
+    public function validation(): string { return (string) ($this->ligne['validation'] ?? 'valide'); }
+    public function motifRefus(): ?string { return $this->ligne['motif_refus'] ?? null; }
+
+    /** Ce que voit le vendeur : en vente, retiré, en attente ou refusé. */
+    public function etat(): string
+    {
+        return match ($this->validation()) {
+            'en_attente' => 'En attente de validation',
+            'refuse'     => 'Refusé',
+            default      => $this->actif() ? 'En vente' : 'Retiré',
+        };
+    }
 
     /** Produit en vente (vue v_catalogue). */
     public static function trouver(int $id): ?self
@@ -51,16 +67,61 @@ final class Produit extends Entite
     public static function trouverAdmin(int $id): ?self
     {
         return self::depuisLigne(Database::ligne(
-            'SELECT ' . self::COLONNES_ADMIN . ' FROM produits p JOIN categories c ON c.id_categorie = p.id_categorie
-              WHERE p.id_produit = ?', [$id], Database::ADMIN));
+            'SELECT ' . self::COLONNES_ADMIN . ', f.nom_boutique AS boutique ' . self::SOURCE_ADMIN
+              . ' WHERE p.id_produit = ?', [$id], Database::ADMIN));
     }
 
-    /** @return list<self> */
+    /** @return list<self> les produits à valider d'abord */
     public static function tousAdmin(): array
     {
         return self::depuisLignes(Database::lignes(
-            'SELECT ' . self::COLONNES_ADMIN . ' FROM produits p JOIN categories c ON c.id_categorie = p.id_categorie
-              ORDER BY c.nom, p.nom', [], Database::ADMIN));
+            'SELECT ' . self::COLONNES_ADMIN . ', f.nom_boutique AS boutique ' . self::SOURCE_ADMIN
+              . " ORDER BY p.validation <> 'en_attente', c.nom, p.nom", [], Database::ADMIN));
+    }
+
+    /** Décision de l'administrateur sur un produit de fournisseur. */
+    public function valider(bool $accepte, string $motif): void
+    {
+        if (mb_strlen($motif) > 255) {
+            throw new ErreurMetier('Le motif est trop long (255 caractères au plus)');
+        }
+        Database::appeler('validerProduit', [$this->id(), (int) $accepte, $motif ?: null], Database::ADMIN);
+    }
+
+    // ------------------------------------------------------------ espace fournisseur
+
+    /** @return list<self> */
+    public static function deFournisseur(int $idFournisseur): array
+    {
+        return self::depuisLignes(Database::appeler('produitsFournisseur', [$idFournisseur], Database::FOURNISSEUR));
+    }
+
+    public static function ajouterPourFournisseur(int $idFournisseur, int $idCategorie, string $nom,
+        string $description, float $prix, int $stock, string $imageUrl): void
+    {
+        self::validerFiche($nom, $imageUrl);
+        Database::appelerAvecSortie('ajouterProduitFournisseur',
+            [$idFournisseur, $idCategorie, $nom, $description ?: null, $prix, $stock, $imageUrl ?: null],
+            Database::FOURNISSEUR);
+    }
+
+    public static function modifierPourFournisseur(int $idFournisseur, int $idProduit, int $idCategorie,
+        string $nom, string $description, float $prix, int $stock, string $imageUrl): void
+    {
+        self::validerFiche($nom, $imageUrl);
+        Database::appeler('modifierProduitFournisseur',
+            [$idFournisseur, $idProduit, $idCategorie, $nom, $description ?: null, $prix, $stock, $imageUrl ?: null],
+            Database::FOURNISSEUR);
+    }
+
+    private static function validerFiche(string $nom, string $imageUrl): void
+    {
+        if (mb_strlen($nom) > 150 || mb_strlen($imageUrl) > 255) {
+            throw new ErreurMetier('Le nom (150 caractères) ou l\'adresse de l\'image (255) est trop long');
+        }
+        if ($imageUrl !== '' && !preg_match('#^(/(?!/)|https://)#', $imageUrl)) {
+            throw new ErreurMetier('L\'image doit commencer par / ou https://');
+        }
     }
 
     public static function ajouterProduit(int $idCategorie, string $nom, string $description, float $prix, int $stock, string $imageUrl): int
