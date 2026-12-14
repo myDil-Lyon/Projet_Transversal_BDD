@@ -18,11 +18,12 @@
 
   <h2>Protections en place</h2>
   <ul>
+    <li>Le site en ligne est servi en HTTPS : les échanges sont chiffrés.</li>
     <li>Requêtes préparées contre l'injection SQL, et jeton anti-falsification sur les formulaires.</li>
     <li>Dans la base, chaque type de compte n'a que les droits dont il a besoin.</li>
     <li>Les produits des fournisseurs sont vérifiés par un administrateur avant leur mise en ligne.</li>
   </ul>
 
   <h2>Limite à connaître</h2>
-  <p>La version en ligne est servie en HTTP : les échanges ne sont pas chiffrés.</p>
+  <p>C'est un site d'école : il n'y a pas encore de « mot de passe oublié ».</p>
 </div>
