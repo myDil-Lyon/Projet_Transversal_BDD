@@ -545,4 +545,56 @@ BEGIN
   END IF;
 END$$
 
+-- ---------------------------------------------------------------------
+-- Paramètres du compte. PHP transmet l'identifiant de la session et
+-- n'appelle ces procédures qu'après avoir vérifié le mot de passe actuel.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE modifierProfil(
+  IN p_id_utilisateur INT UNSIGNED,
+  IN p_nom            VARCHAR(100),
+  IN p_prenom         VARCHAR(100),
+  IN p_email          VARCHAR(255)
+)
+BEGIN
+  IF TRIM(COALESCE(p_nom, '')) = '' OR TRIM(COALESCE(p_prenom, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le nom et le prénom sont obligatoires';
+  END IF;
+
+  IF p_email NOT REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Adresse e-mail invalide';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM utilisateurs
+              WHERE email = LOWER(TRIM(p_email)) AND id_utilisateur <> p_id_utilisateur) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette adresse e-mail est déjà utilisée';
+  END IF;
+
+  UPDATE utilisateurs
+     SET nom = TRIM(p_nom), prenom = TRIM(p_prenom), email = LOWER(TRIM(p_email))
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+END$$
+
+CREATE PROCEDURE modifierMotDePasse(IN p_id_utilisateur INT UNSIGNED, IN p_hash VARCHAR(255))
+BEGIN
+  UPDATE utilisateurs SET mot_de_passe_hash = p_hash
+   WHERE id_utilisateur = p_id_utilisateur AND actif = TRUE;
+END$$
+
+CREATE PROCEDURE renommerBoutique(IN p_id_fournisseur INT UNSIGNED, IN p_boutique VARCHAR(150))
+BEGIN
+  IF TRIM(COALESCE(p_boutique, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le nom de la boutique est obligatoire';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM fournisseurs
+              WHERE nom_boutique = TRIM(p_boutique) AND id_utilisateur <> p_id_fournisseur) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ce nom de boutique est déjà pris';
+  END IF;
+
+  -- seule une boutique approuvée change de nom : une demande en attente
+  -- reste telle que l'administrateur l'examine
+  UPDATE fournisseurs SET nom_boutique = TRIM(p_boutique)
+   WHERE id_utilisateur = p_id_fournisseur AND statut = 'approuve';
+END$$
+
 DELIMITER ;

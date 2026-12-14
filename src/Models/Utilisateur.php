@@ -46,6 +46,32 @@ final class Utilisateur extends Entite
         return new self($ligne);
     }
 
+    /** Modifie nom, prénom et e-mail, après vérification du mot de passe actuel. */
+    public static function modifierProfil(int $id, string $emailActuel, string $motDePasse,
+                                          string $nom, string $prenom, string $email): self
+    {
+        if (mb_strlen($nom) > 100 || mb_strlen($prenom) > 100 || mb_strlen($email) > 255) {
+            throw new ErreurMetier('Un des champs est trop long');
+        }
+        self::confirmer($emailActuel, $motDePasse);
+        Database::appeler('modifierProfil', [$id, $nom, $prenom, $email]);
+        return self::confirmer($email, $motDePasse);
+    }
+
+    public static function modifierMotDePasse(int $id, string $email, string $ancien, string $nouveau): self
+    {
+        self::confirmer($email, $ancien);
+        self::validerMotDePasse($nouveau);
+        Database::appeler('modifierMotDePasse', [$id, password_hash($nouveau, PASSWORD_DEFAULT)]);
+        return self::confirmer($email, $nouveau);
+    }
+
+    private static function confirmer(string $email, string $motDePasse): self
+    {
+        return self::authentifier($email, $motDePasse)
+            ?? throw new ErreurMetier('Mot de passe actuel incorrect');
+    }
+
     public static function validerMotDePasse(string $motDePasse): void
     {
         if (mb_strlen($motDePasse) < self::LONGUEUR_MIN_MOT_DE_PASSE

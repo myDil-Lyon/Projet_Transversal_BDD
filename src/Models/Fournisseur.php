@@ -50,6 +50,14 @@ final class Fournisseur extends Entite
         return Database::appeler('maBoutique', [$id], Database::FOURNISSEUR)[0] ?? null;
     }
 
+    public static function renommerBoutique(int $id, string $boutique): void
+    {
+        if (mb_strlen($boutique) > 150) {
+            throw new ErreurMetier('Le nom de la boutique est trop long (150 caractères au plus)');
+        }
+        Database::appeler('renommerBoutique', [$id, $boutique], Database::FOURNISSEUR);
+    }
+
     // ------------------------------------------------------------ administration
 
     /** @return list<self> les demandes en attente d'abord */

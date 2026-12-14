@@ -5,7 +5,7 @@
 --                 Aucun accès direct aux tables.
 --   role_admin  : gère les produits et les livraisons, sans accès aux mots de
 --                 passe ni aux données de paiement brutes.
---   role_fournisseur : n'agit que sur ses produits, via 4 procédures.
+--   role_fournisseur : n'agit que sur ses produits, via 5 procédures.
 --   role_backup : lecture seule pour mysqldump.
 --
 -- Les procédures sont en SQL SECURITY DEFINER (valeur par défaut) : elles
@@ -38,6 +38,8 @@ GRANT EXECUTE ON PROCEDURE ecommerce.mesCommandes               TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.detailCommande             TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.inscrireFournisseur        TO role_client;
 GRANT EXECUTE ON PROCEDURE ecommerce.activerInvitation          TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.modifierProfil             TO role_client;
+GRANT EXECUTE ON PROCEDURE ecommerce.modifierMotDePasse         TO role_client;
 
 -- ---------------------------------------------------------------------
 -- role_fournisseur : ses produits seulement, aucun accès aux tables
@@ -47,6 +49,7 @@ GRANT EXECUTE ON PROCEDURE ecommerce.maBoutique                  TO role_fournis
 GRANT EXECUTE ON PROCEDURE ecommerce.produitsFournisseur         TO role_fournisseur;
 GRANT EXECUTE ON PROCEDURE ecommerce.ajouterProduitFournisseur   TO role_fournisseur;
 GRANT EXECUTE ON PROCEDURE ecommerce.modifierProduitFournisseur  TO role_fournisseur;
+GRANT EXECUTE ON PROCEDURE ecommerce.renommerBoutique            TO role_fournisseur;
 
 -- ---------------------------------------------------------------------
 -- role_admin : gère les produits, suit et livre les commandes

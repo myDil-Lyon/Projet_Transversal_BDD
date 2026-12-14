@@ -49,6 +49,10 @@ $r->post('/commande/{id}/paiement', [CommandeController::class, 'payer']);
 
 // Espace client : suivi des commandes
 $r->get('/mon-compte',                          [CompteController::class, 'commandes']);
+$r->get('/mon-compte/parametres',               [CompteController::class, 'parametres']);
+$r->post('/mon-compte/parametres/profil',       [CompteController::class, 'modifierProfil']);
+$r->post('/mon-compte/parametres/mot-de-passe', [CompteController::class, 'modifierMotDePasse']);
+$r->post('/mon-compte/parametres/boutique',     [CompteController::class, 'renommerBoutique']);
 $r->get('/mon-compte/commandes/{id}',           [CompteController::class, 'commande']);
 $r->post('/mon-compte/commandes/{id}/annuler',  [CompteController::class, 'annulerCommande']);
 

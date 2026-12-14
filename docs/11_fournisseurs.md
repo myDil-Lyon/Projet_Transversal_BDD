@@ -27,9 +27,13 @@ Les commandes restent gérées par l'administrateur (paiement, expédition, livr
 | `maBoutique`, `produitsFournisseur`, `ajouterProduitFournisseur`, `modifierProduitFournisseur` | fournisseur (`role_fournisseur`) |
 | `creerCompteFournisseur` | interne, appelée par les deux procédures de création |
 
+## Paramètres du compte (tous les rôles)
+
+Sur `/mon-compte/parametres` : modifier son nom, son prénom et son e-mail, ou changer de mot de passe. Le mot de passe actuel est demandé dans les deux cas. Un fournisseur approuvé peut aussi renommer sa boutique. Procédures : `modifierProfil`, `modifierMotDePasse` (`role_client`) et `renommerBoutique` (`role_fournisseur`).
+
 ## Sécurité
 
-- `role_fournisseur` (compte `app_fournisseur`) n'a aucun accès aux tables : il n'exécute que ses quatre procédures, qui vérifient que le produit lui appartient.
+- `role_fournisseur` (compte `app_fournisseur`) n'a aucun accès aux tables : il n'exécute que ses cinq procédures, qui ne touchent qu’à ses produits et à sa boutique.
 - L'invitation est un jeton aléatoire, valable 7 jours et utilisable une fois. La base n'en garde que l'empreinte SHA-256.
 - L'adresse du lien vient de la configuration (`APP_URL`), jamais de la requête.
 
