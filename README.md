@@ -38,53 +38,63 @@ Comptes de démonstration :
 | Admin | admin@boutique.test | Admin123! |
 | Client | alice.martin@mail.test | Client123! |
 | Client | karim.benali@mail.test | Client123! |
-| Client | sofia.martin@mail.test | Client123! (partage l'adresse d'Alice) |
+| Client | sofia.martin@mail.test | Client123! |
+
+## Fonctionnalités
+
+| Visiteur | Client | Administrateur |
+|---|---|---|
+| Catalogue par catégorie, filtre et tri, fiche produit, panier, inscription, connexion | Commande avec adresse de livraison, paiement simulé, suivi, annulation | Ajout et modification de produits, retrait de la vente, alerte de stock, commandes, expédition, livraison, export CSV |
 
 ## Structure
 
 ```
 database/           Scripts SQL, exécutés dans l'ordre
   00_database.sql     création de la base (utf8mb4)
-  01_schema.sql       11 tables, clés étrangères, contraintes CHECK
-  02_functions.sql    prixALaDate, totalCommande, stockDisponible, nbCommandesClient, noteMoyenne
-  03_procedures.sql   catalogue, commandes, paiement, expédition, comptes, adresses, avis, tableau de bord, export CSV
-  04_triggers.sql     stock, cycle de vie des commandes, historique, avis
-  05_cursors.sql      afficherProduitsCategorie, alerteStockFaible, rapportVentesMensuel
-  06_views.sql        vues de sécurité (paiements masqués, utilisateurs sans hash)
+  01_schema.sql       7 tables, clés étrangères, contraintes CHECK
+  02_functions.sql    totalCommande
+  03_procedures.sql   11 procédures : produit, commande, paiement, livraison, comptes, export CSV
+  04_triggers.sql     3 triggers : contrôle du stock, mise à jour du stock, annulation
+  05_cursors.sql      afficherProduitsCategorie, alerteStockFaible
+  06_views.sql        5 vues (dont les paiements masqués)
   07_roles_grants.sql rôles admin / client / backup, GRANT et REVOKE
-  08_seed.sql         10 catégories, 100 produits, comptes, commandes et avis de démo
-  09_events.sql       annulation automatique des commandes impayées (toutes les heures)
-  tests/              scénarios de test SQL (fonctionnels et privilèges)
+  08_seed.sql         10 catégories, 100 produits, comptes et commandes de démonstration
+  tests/              scénarios de test SQL (règles et privilèges)
 docker/php/         image PHP-Apache
-public/             racine web : index.php (routeur), CSS, JS
-src/Core/           Config, Database (PDO), Router, View
+public/             racine web : index.php (liste des routes), CSS, JS, images
+src/Core/           connexion PDO, routeur, session, protection CSRF, rendu
 src/Controllers/    contrôleurs
-src/Models/         accès aux données (vues et procédures)
+src/Models/         classes métier (procédures et vues MySQL)
 views/              gabarits HTML
 scripts/backup.sh   sauvegarde quotidienne (mysqldump, gzip, rotation sur 7 jours)
-docs/               MCD, MLD, dictionnaire de données, UML, maquettes
+docs/               conception, explication du code, captures, tests, soutenance
 ```
 
 ## Correspondance avec le cahier des charges
 
 | Étape | Réalisation |
 |---|---|
-| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, adresses, utilisateurs_adresses (adresses partagées, n-n), categories, produits, commandes, details_commandes, paiements, livraisons, historique_produits (historique unique stock et prix), avis (n-n, note de 1 à 5) |
-| 4. Procédures et fonctions | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et d'autres en bonus : `prixALaDate` (prix payé retrouvé dans l'historique), `expedierCommande`, `confirmerLivraison`, `rechercherProduits`, carnet d'adresses, profil et mot de passe, réapprovisionnement, changement de prix, avis clients, tableau de bord. Événement planifié qui annule les commandes impayées depuis 48 h |
-| 5. Triggers | décrémentation du stock à la commande (demandé), plus 6 triggers bonus : contrôle du stock avec verrou, recalcul du total, transitions de statut contrôlées, remise en stock à l'annulation, historique des produits, interdiction de supprimer un produit déjà commandé, avis réservé aux produits reçus |
-| 6. Curseurs | `afficherProduitsCategorie` (demandé), plus `alerteStockFaible` et `rapportVentesMensuel` |
-| 7. Rôles et privilèges | `role_admin`, `role_client`, `role_backup`. Privilèges au niveau colonne. `REVOKE DELETE` sur les commandes |
-| 8. Sécurité | Les clients n'ont **aucun accès direct aux tables** : seulement des vues et des procédures. Vue `v_paiements_securises`. Requêtes préparées partout. Pas de numéro de carte stocké |
-| 9. Export CSV | `exporterCommandesCSV` (`INTO OUTFILE`, écrit dans `exports/`) et `rapportDetailsCommandes` (le CSV est généré par PHP) |
+| 1. Analyse | Règles de gestion et cas d'utilisation (`docs/01_MCD.md`, `docs/04_UML.md`) |
+| 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, categories, produits, commandes, details_commandes, paiements, livraisons |
+| 4. Procédures et fonction | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et les procédures du paiement, de la livraison et des comptes |
+| 5. Trigger | mise à jour du stock à la commande, contrôle du stock avec verrou, remise en stock à l'annulation |
+| 6. Curseur | `afficherProduitsCategorie`, et `alerteStockFaible` en bonus |
+| 7. Rôles et privilèges | `role_admin`, `role_client`, `role_backup`, GRANT et REVOKE |
+| 8. Sécurité | aucun accès des clients aux tables, vue `v_paiements_securises`, requêtes préparées, mots de passe hachés, jeton CSRF |
+| 9. Export CSV | `exporterCommandesCSV`, bouton dans l'administration |
 | 10. Sauvegardes | `scripts/backup.sh` lancé par cron |
+| 11. Front-end | PHP (MVC, orienté objet), HTML, CSS, JavaScript |
+| 12. Tests et déploiement | `database/tests/`, `docs/09_tests.md` ; déploiement : Docker en local, serveur à mettre en place |
+
+Une version plus complète (avis, carnet d'adresses, tableau de bord, rapports…) est conservée sur la branche `version-complete`.
 
 ## Tests
 
 ```bash
-# Scénarios fonctionnels (procédures, triggers, curseurs, export)
+# Règles de gestion (procédures, triggers, curseurs, export)
 docker exec -i ecommerce-db mysql -uroot -proot_dev_password --default-character-set=utf8mb4 -t --force ecommerce < database/tests/test_scenarios.sql
 
-# Privilèges, exécutés avec le compte app_client : les lignes « KO attendu » doivent être refusées
+# Privilèges, exécutés avec le compte app_client : les lignes « ERREUR ATTENDUE » doivent être refusées
 docker exec -i ecommerce-db mysql -uapp_client -pclient_dev_password --default-character-set=utf8mb4 -t --force ecommerce < database/tests/test_privileges.sql
 
 # Sauvegarde

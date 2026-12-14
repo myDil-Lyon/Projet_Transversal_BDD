@@ -10,7 +10,7 @@
 | Partie | Contenu | Responsable | Pull request |
 |---|---|---|---|
 | Environnement | Docker Compose : MySQL 8.4, PHP 8.4/Apache, phpMyAdmin | Ernest | [#9](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/9) |
-| Conception Merise | Règles de gestion RG1 à RG20, MCD, MLD, dictionnaire de données | Ernest | [#10](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/10) |
+| Conception Merise | Règles de gestion, MCD, MLD, dictionnaire de données | Ernest | [#10](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/10) |
 | Conception UML | Cas d'utilisation, classes, états, diagrammes de séquence | Ernest | [#11](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/11) |
 | Base de données | Tables, fonctions, procédures, triggers, curseurs, vues, rôles, jeu de données | Ernest | [#12](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/12) |
 | Sauvegarde | Script `scripts/backup.sh` (mysqldump, cron, rotation 7 jours) | Ernest | [#13](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/13) |
@@ -20,9 +20,11 @@
 | Documents techniques | Logique de conception de la base, dictionnaire des fonctions | Ernest | [#17](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/17) |
 | Soutenance | Présentation et fiche de révision | Christian | [#18](https://github.com/myDil-Lyon/Projet_Transversal_BDD/pull/18) |
 
-## Suite du projet
+## Réduction du périmètre
 
-Les pages encore à réaliser (inscription et connexion, panier, commande, paiement, espace client, espace administrateur) se répartissent de la même façon :
+Après le retour de l'enseignant, le projet a été ramené au strict périmètre du sujet, pour que chaque élément puisse être expliqué. La version précédente reste disponible sur la branche `version-complete`.
 
-- **Christian** : les pages et formulaires (vues HTML, CSS, JavaScript, ergonomie, affichage des messages d'erreur).
-- **Ernest** : les routes, les contrôleurs et les modèles PHP qui appellent les procédures stockées, ainsi que toute évolution de la base.
+| Partie | Responsable |
+|---|---|
+| Base de données et PHP côté serveur | Ernest |
+| Vues et interface | Christian |

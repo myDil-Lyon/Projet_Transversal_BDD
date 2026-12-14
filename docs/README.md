@@ -4,20 +4,24 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 
 | Document | Contenu |
 |---|---|
-| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG23), MCD Merise, justification des cardinalités |
-| [02_MLD.md](02_MLD.md) | Passage MCD → MLD, schéma relationnel, clés étrangères et ON DELETE, normalisation |
-| [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Toutes les colonnes, vues, fonctions, procédures, triggers et rôles |
-| [04_UML.md](04_UML.md) | Diagramme de cas d'utilisation complet (33 cas), diagramme de classes, diagramme d'états d'une commande |
-| [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Inscription et connexion, commande, paiement, annulation, ajout de produit, export et sauvegarde, expédition et livraison |
-| [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas, avec MCD, MLD, UML et diagrammes de séquence |
-| [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure, procédure à curseur et trigger : paramètres, retour, erreurs, droits, règles |
+| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG16), MCD Merise, cardinalités |
+| [02_MLD.md](02_MLD.md) | Passage au modèle relationnel, 7 tables, clés étrangères, normalisation |
+| [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Colonnes, vues, procédures, triggers et droits |
+| [04_UML.md](04_UML.md) | Cas d'utilisation, classes, états d'une commande |
+| [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Les principaux échanges entre le site et la base |
+| [06_code_back.md](06_code_back.md) | Explication de chaque fichier côté serveur (Ernest) |
+| [07_code_front.md](07_code_front.md) | Explication de chaque fichier côté interface (Christian) |
+| [08_guide_site.md](08_guide_site.md) | Visite du site en images |
+| [09_tests.md](09_tests.md) | Cas de test, résultats et captures |
+| [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas |
+| [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure et trigger |
 
 ## Soutenance
 
 | Fichier | Contenu |
 |---|---|
-| [soutenance/Soutenance_Projet_BDD.pptx](soutenance/Soutenance_Projet_BDD.pptx) | Présentation de 15 diapositives pour le jury, avec notes de l'orateur sur chaque diapositive |
-| [soutenance/Fiche_revision_oral.docx](soutenance/Fiche_revision_oral.docx) | Fiche de révision de 2 pages : démarche, choix de conception, sécurité, questions du jury |
+| [soutenance/Soutenance_Projet_BDD.pptx](soutenance/Soutenance_Projet_BDD.pptx) | Présentation pour le jury, avec notes de l'orateur sur chaque diapositive |
+| [soutenance/Fiche_revision_oral.docx](soutenance/Fiche_revision_oral.docx) | Fiche de révision : démarche, choix de conception, sécurité, questions du jury |
 
 ## Voir les diagrammes
 
