@@ -9,7 +9,7 @@
 .alerte { padding: 10px 14px; margin-bottom: 18px; border-radius: 4px; border: 1px solid; }
 .alerte--succes { color: var(--ok); background: #eef7ee; border-color: #c5e1c6; }
 .alerte--erreur { color: var(--rupture); background: #fdeeee; border-color: #f3c4c4; }
-.alerte--info { color: var(--accent); background: #edf4f6; border-color: #c4dbe1; }
+.alerte--info { color: var(--accent); background: var(--accent-clair); border-color: #b6ccff; }
 .aide { color: var(--gris); font-size: .85rem; }
 .encadre { padding: 12px 14px; background: var(--fond-gris); border-radius: 4px; margin: 12px 0; }
 
@@ -29,7 +29,7 @@
 .formulaire--ligne .large { flex: 1; min-width: 200px; }
 .champ { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
 .choix { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 4px; cursor: pointer; }
-.choix:has(input:checked) { border-color: var(--accent); background: #f3f8f9; }
+.choix:has(input:checked) { border-color: var(--accent); background: #eef4ff; }
 input[type="text"], input[type="email"], input[type="password"], input[type="tel"],
 input[type="number"], input[type="date"], textarea {
   padding: 7px 10px; border: 1px solid var(--trait); border-radius: 4px; font: inherit; background: #fff;
@@ -38,13 +38,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 
 /* Boutons */
 .bouton--secondaire { background: #fff; color: var(--accent); }
-.bouton--secondaire:hover { background: #edf4f6; }
+.bouton--secondaire:hover { background: var(--accent-clair); }
 .bouton--danger { background: var(--rupture); border-color: var(--rupture); }
 .bouton--danger:hover { background: #a01f1f; }
 .outils .bouton.outils__compte { color: #fff; }
 a.bouton { text-decoration: none; }
 .lien-bouton { border: 0; padding: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
-.entete__nav .lien-bouton { color: var(--texte); text-decoration: none; }
+.entete__nav .lien-bouton { color: #fff; text-decoration: none; }
 .entete__nav .lien-bouton:hover { text-decoration: underline; }
 .lien-bouton--danger { color: var(--rupture); }
 .actions-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -62,7 +62,7 @@ a.bouton { text-decoration: none; }
 /* Statuts */
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; background: var(--fond-gris); color: var(--gris); }
 .badge--en_attente { background: #fff4e0; color: var(--faible); }
-.badge--payee { background: #edf4f6; color: var(--accent); }
+.badge--payee { background: var(--accent-clair); color: var(--accent); }
 .badge--expediee { background: #e8eefc; color: #2c4a9a; }
 .badge--livree { background: #eef7ee; color: var(--ok); }
 .badge--annulee { background: #fdeeee; color: var(--rupture); }
@@ -122,3 +122,50 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 /* fondu du voile derrière le panier */
 .voile { opacity: 0; transition: opacity .25s; }
 .voile.visible { opacity: 1; }
+
+/* ------------------------------------------------------------ Messages */
+.alerte { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px 10px; border-left-width: 4px;
+  overflow-wrap: anywhere; animation: apparition .25s ease-out; }
+.alerte::before { font-weight: bold; }
+.alerte--succes::before { content: "✓"; }
+.alerte--erreur::before { content: "!"; }
+.alerte--info::before { content: "i"; font-style: italic; }
+.alerte__fermer { margin-left: auto; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.alerte--part { opacity: 0; transition: opacity .4s; }
+@keyframes apparition { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ------------------------------------------------------------ Cartes, tableaux, boutons */
+.carte { border-radius: 14px; box-shadow: var(--ombre); }
+.fiche-produit { padding: 22px; border: 1px solid var(--trait); border-radius: 16px; background: #fff; box-shadow: var(--ombre); }
+.fiche-produit .produit__image { border-radius: 12px; }
+.prix-grand { color: var(--accent); }
+.tableau { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: var(--ombre); }
+.tableau thead th { background: var(--accent-fonce); color: #fff; }
+.sous-menu a[aria-current="page"] { color: var(--accent); }
+.carte--centree h1 { margin-bottom: 8px; }
+.carte--attention { border-color: var(--faible); background: #fffaf0; }
+.tableau tbody tr:hover { background: #eef4ff; }
+.bouton { border-radius: 6px; transition: background-color .15s, transform .05s; }
+.bouton:active:not(:disabled) { transform: translateY(1px); }
+.badge--approuve, .badge--valide { background: #eef7ee; color: var(--ok); }
+.badge--refuse { background: #fdeeee; color: var(--rupture); }
+
+/* ------------------------------------------------------------ Mot de passe et saisie */
+.mdp { display: flex; gap: 6px; }
+.mdp input { flex: 1; min-width: 0; }
+.mdp button { border: 1px solid var(--trait); border-radius: 4px; background: var(--fond-gris); padding: 0 10px; cursor: pointer; font-size: .8rem; }
+.regles-mdp { list-style: none; margin: -4px 0 0; padding: 0; font-size: .82rem; color: var(--gris); }
+.regles-mdp li::before { content: "○"; display: inline-block; width: 1.3em; }
+.regles-mdp li.ok { color: var(--ok); }
+.regles-mdp li.ok::before { content: "✓"; }
+.correspondance { min-height: 1.2em; color: var(--rupture); }
+.correspondance.ok { color: var(--ok); }
+.compte-caracteres { align-self: flex-end; color: var(--gris); font-size: .8rem; }
+.avis-securite { padding: 8px 12px; border: 1px solid #f0d9a8; border-radius: 6px; background: #fff8e8; font-size: .85rem; }
+
+/* ------------------------------------------------------------ Pages de texte */
+.page-texte { max-width: 680px; }
+.page-texte h2 { margin: 24px 0 8px; font-size: 1.1rem; }
+.page-texte li { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .alerte { animation: none; } .bouton, .alerte--part { transition: none; } }

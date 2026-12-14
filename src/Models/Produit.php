@@ -45,6 +45,16 @@ final class Produit extends Entite
         return $produits;
     }
 
+    /** @return array<int, int> un produit en vente par catégorie, pour illustrer l'accueil */
+    public static function vitrines(): array
+    {
+        $vitrines = [];
+        foreach (Database::lignes('SELECT id_categorie, MIN(id_produit) AS id_produit FROM v_catalogue GROUP BY id_categorie') as $l) {
+            $vitrines[(int) $l['id_categorie']] = (int) $l['id_produit'];
+        }
+        return $vitrines;
+    }
+
     // ------------------------------------------------------------ administration
 
     /** Tous les produits, y compris ceux retirés de la vente. */

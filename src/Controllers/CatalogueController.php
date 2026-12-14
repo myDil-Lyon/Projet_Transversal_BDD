@@ -14,6 +14,7 @@ final class CatalogueController extends Controller
         $this->afficher('catalogue/accueil', [
             'titre'      => 'Accueil',
             'categories' => Categorie::toutes(),
+            'vitrines'   => Produit::vitrines(),
         ]);
     }
 

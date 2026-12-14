@@ -5,6 +5,9 @@
 //   3. Ajout au panier depuis les cartes produits
 //   4. Recherche, filtre et tri du catalogue
 //   5. Formulaires : un seul envoi à la fois
+//   6. Messages : fermeture
+//   7. Mot de passe : afficher, règles en direct, confirmation
+//   8. Compteur de caractères
 //
 // Le panier est envoyé au serveur au format attendu par la procédure
 // passerCommande : [{"id_produit": 3, "quantite": 2}, ...].
@@ -260,4 +263,79 @@ $$('form[method="post"]').forEach((form) => {
 // retour arrière du navigateur : la page revient de son cache, on réactive les boutons
 window.addEventListener('pageshow', (ev) => {
   if (ev.persisted) $$('form[method="post"] button[type="submit"]').forEach((b) => { b.disabled = false; });
+});
+
+// ---------------------------------------------------- 6. Messages : fermeture
+$$('.contenu > .alerte[role]').forEach((alerte) => {
+  const fermer = document.createElement('button');
+  fermer.type = 'button';
+  fermer.className = 'alerte__fermer';
+  fermer.setAttribute('aria-label', 'Fermer le message');
+  fermer.textContent = '×';
+  fermer.addEventListener('click', () => alerte.remove());
+  alerte.appendChild(fermer);
+
+  // seuls les succès partent seuls : erreurs et informations restent à lire
+  if (alerte.classList.contains('alerte--succes')) {
+    setTimeout(() => {
+      alerte.classList.add('alerte--part');
+      setTimeout(() => alerte.remove(), 450);
+    }, 6000);
+  }
+});
+
+// ----------------------------- 7. Mot de passe : afficher, règles, confirmation
+$$('input[type="password"]').forEach((champ) => {
+  const boite = document.createElement('span');
+  boite.className = 'mdp';
+  champ.before(boite);
+  const bouton = document.createElement('button');
+  bouton.type = 'button';
+  bouton.textContent = 'Afficher';
+  bouton.setAttribute('aria-pressed', 'false');
+  bouton.addEventListener('click', () => {
+    const visible = champ.type === 'password';
+    champ.type = visible ? 'text' : 'password';
+    bouton.textContent = visible ? 'Masquer' : 'Afficher';
+    bouton.setAttribute('aria-pressed', String(visible));
+  });
+  boite.append(champ, bouton);
+});
+
+$$('[data-mdp-nouveau]').forEach((champ) => {
+  const form = champ.form;
+  const confirme = $('[data-mdp-confirme]', form);
+  const message = $('[data-correspondance]', form);
+  // mêmes règles que Utilisateur::validerMotDePasse (PHP revérifie toujours)
+  const regles = {
+    longueur: (v) => v.length >= 8 && new TextEncoder().encode(v).length <= 72,
+    lettre: (v) => /[A-Za-z]/.test(v),
+    chiffre: (v) => /\d/.test(v),
+  };
+  const verifier = () => {
+    let toutBon = true;
+    $$('[data-regle]', form).forEach((li) => {
+      const ok = regles[li.dataset.regle](champ.value);
+      li.classList.toggle('ok', ok);
+      toutBon = toutBon && ok;
+    });
+    champ.setCustomValidity(champ.value && !toutBon ? 'Le mot de passe ne respecte pas les règles affichées.' : '');
+
+    const pareil = champ.value === confirme.value;
+    confirme.setCustomValidity(confirme.value && !pareil ? 'Les deux mots de passe ne sont pas identiques.' : '');
+    message.classList.toggle('ok', pareil);
+    message.textContent = confirme.value ? (pareil ? 'Les mots de passe correspondent' : 'Les mots de passe diffèrent') : '';
+  };
+  champ.addEventListener('input', verifier);
+  confirme.addEventListener('input', verifier);
+});
+
+// ------------------------------------------------- 8. Compteur de caractères
+$$('textarea[data-compter]').forEach((zone) => {
+  const compte = document.createElement('small');
+  compte.className = 'compte-caracteres';
+  const maj = () => { compte.textContent = `${zone.value.length} / ${zone.maxLength}`; };
+  zone.after(compte);
+  zone.addEventListener('input', maj);
+  maj();
 });
