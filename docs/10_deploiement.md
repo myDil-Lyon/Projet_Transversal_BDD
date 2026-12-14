@@ -1,6 +1,6 @@
 # Déploiement sur un serveur web (étape 12)
 
-Le site est en ligne : **http://88.96.61.243** (installé le 14/12/2026).
+Le site est en ligne : **https://88-96-61-243.sslip.io** (installé le 14/12/2026).
 
 ## Architecture
 
@@ -9,7 +9,8 @@ Le site est en ligne : **http://88.96.61.243** (installé le 14/12/2026).
 | Hébergeur | Oracle Cloud, offre Always Free, région en France |
 | Machine | `VM.Standard.E2.1.Micro` : 1 Go de mémoire et 2 Go de swap |
 | Système | Ubuntu 24.04 |
-| Logiciels | Docker : un conteneur MySQL 8.4, un conteneur PHP 8.4 + Apache |
+| Logiciels | Docker : MySQL 8.4, PHP 8.4 + Apache, et Caddy devant pour le HTTPS |
+| Certificat | Let's Encrypt, obtenu et renouvelé par Caddy ([Caddyfile](../docker/Caddyfile)) |
 | Configuration | [compose.prod.yml](../compose.prod.yml) |
 
 Le serveur fait tourner les mêmes scripts SQL et le même code PHP que le PC de développement. Une machine virtuelle donne les droits nécessaires pour les rôles, les `GRANT` et la tâche planifiée.
@@ -18,7 +19,7 @@ Le serveur fait tourner les mêmes scripts SQL et le même code PHP que le PC de
 
 1. **Réseau** : créer un VCN avec accès Internet (assistant « VCN Wizard »).
 2. **Machine** : créer l'instance Ubuntu dans le sous-réseau **public**, avec une adresse IP publique, et télécharger la clé SSH privée.
-3. **Pare-feu Oracle** : ajouter une règle d'entrée TCP, port 80, source `0.0.0.0/0`.
+3. **Pare-feu Oracle** : ajouter deux règles d'entrée TCP, ports 80 et 443, source `0.0.0.0/0`.
 4. **Préparation** : se connecter en SSH, ajouter 2 Go de swap, installer Docker.
 5. **Code** : copier la branche depuis le PC (`git archive`), sans déposer de jeton GitHub sur le serveur.
 6. **Secrets** : écrire un `.env` propre au serveur (`APP_ENV=prod`, mots de passe aléatoires).
@@ -31,7 +32,7 @@ Le serveur fait tourner les mêmes scripts SQL et le même code PHP que le PC de
 
 | | Développement | Serveur |
 |---|---|---|
-| Port du site | 8080 | 80 |
+| Port du site | 8080 | 443 (le port 80 redirige) |
 | MySQL | port 3307 sur le PC | aucun port publié |
 | phpMyAdmin | port 8081 | non lancé |
 | Mots de passe | ceux du dépôt | aléatoires, hors du dépôt |
@@ -51,6 +52,6 @@ Le serveur fait tourner les mêmes scripts SQL et le même code PHP que le PC de
 
 ## Limites
 
-- Le site est servi en **HTTP**, sans chiffrement : ne pas y saisir de vraies données. Le HTTPS demande un nom de domaine et un certificat.
+- Le nom `88-96-61-243.sslip.io` vient d'un service gratuit qui pointe sur l'adresse du serveur : un vrai nom de domaine serait préférable.
 - Les sauvegardes restent sur la même machine : une copie externe serait à ajouter.
 - Une machine gratuite restée inactive peut être récupérée par l'hébergeur.

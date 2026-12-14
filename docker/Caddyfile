@@ -3,7 +3,7 @@
 	reverse_proxy web:80
 }
 
-# accès direct par l'adresse, en HTTP
+# l'ancienne adresse renvoie vers la version chiffrée
 http://88.96.61.243 {
-	reverse_proxy web:80
+	redir https://88-96-61-243.sslip.io{uri}
 }
