@@ -18,14 +18,10 @@
       <a class="logo" href="/">Comptoir</a>
 
       <nav class="entete__nav" aria-label="Navigation principale">
-        <form class="entete__recherche" method="get" action="/recherche" role="search">
-          <input type="search" name="q" placeholder="Rechercher un produit" aria-label="Rechercher un produit"
-                 value="<?= e(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/recherche' && is_string($_GET['q'] ?? null) ? $_GET['q'] : '') ?>" minlength="2" maxlength="100">
-        </form>
         <a href="/">Catalogue</a>
         <?php if ($utilisateurConnecte): ?>
-          <?php if (($utilisateurConnecte['role'] ?? '') === 'admin'): ?><a href="/admin">Administration</a><?php endif; ?>
-          <a href="/mon-compte">Mon compte</a>
+          <?php if (($utilisateurConnecte['role'] ?? '') === 'admin'): ?><a href="/admin/commandes">Administration</a><?php endif; ?>
+          <a href="/mon-compte">Mes commandes</a>
           <form method="post" action="/deconnexion" class="entete__deconnexion">
             <?= champ_csrf() ?>
             <button class="lien-bouton" type="submit">Déconnexion</button>

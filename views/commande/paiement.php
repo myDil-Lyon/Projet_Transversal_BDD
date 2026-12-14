@@ -36,8 +36,7 @@
         et les 4 derniers chiffres.</p>
       <button class="bouton" type="submit">Payer <?= euros($commande->montantTotal()) ?></button>
     </form>
-    <p class="aide"><a href="/mon-compte/commandes/<?= $commande->id() ?>">Payer plus tard</a>
-      (la commande est annulée automatiquement après 48 h sans paiement).</p>
+    <p class="aide"><a href="/mon-compte/commandes/<?= $commande->id() ?>">Payer plus tard</a></p>
   </section>
 </div>
 <?php if ($viderPanier): ?>

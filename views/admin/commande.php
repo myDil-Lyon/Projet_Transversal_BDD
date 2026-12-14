@@ -53,13 +53,5 @@ $livraison = $commande->livraison(); $statut = $commande->statut(); ?>
         <button class="bouton" type="submit">Confirmer la livraison</button>
       </form>
     <?php endif; ?>
-
-    <?php if ($statut->peutEtreAnnulee()): ?>
-      <form method="post" action="/admin/commandes/<?= $commande->id() ?>/annuler"
-            onsubmit="return confirm('Annuler cette commande ? Le stock sera remis à jour.');">
-        <?= champ_csrf() ?>
-        <button class="bouton bouton--danger" type="submit">Annuler la commande</button>
-      </form>
-    <?php endif; ?>
   </section>
 </div>

@@ -1,16 +1,16 @@
 <h1>Produits</h1>
 <?php require __DIR__ . '/_menu.php'; ?>
-<form method="get" action="/admin/produits" class="outils">
-  <input type="search" name="q" value="<?= e($recherche) ?>" placeholder="Nom du produit">
-  <select name="categorie">
-    <option value="">Toutes les catégories</option>
-    <?php foreach ($categories as $c): ?>
-      <option value="<?= $c->id() ?>" <?= $idCategorie === $c->id() ? 'selected' : '' ?>><?= e($c->nom()) ?></option>
-    <?php endforeach; ?>
-  </select>
-  <button class="bouton bouton--secondaire" type="submit">Filtrer</button>
-  <a class="bouton outils__compte" href="/admin/produits/nouveau">Nouveau produit</a>
-</form>
+<?php if ($alertes): ?>
+  <details class="carte">
+    <summary>Stock faible : <?= pluriel(count($alertes), 'produit') ?></summary>
+    <ul>
+      <?php foreach ($alertes as $a): ?>
+        <li><a href="/admin/produits/<?= (int) $a['id_produit'] ?>"><?= e($a['nom']) ?></a> : <?= (int) $a['stock'] ?> en stock</li>
+      <?php endforeach; ?>
+    </ul>
+  </details>
+<?php endif; ?>
+<p><a class="bouton" href="/admin/produits/nouveau">Nouveau produit</a></p>
 <table class="tableau">
   <thead><tr><th>Produit</th><th class="masque-mobile">Catégorie</th><th class="nombre">Prix</th><th class="nombre">Stock</th><th>État</th></tr></thead>
   <tbody>

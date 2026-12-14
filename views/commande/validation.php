@@ -28,24 +28,20 @@
 
   <section class="carte">
     <h2>Adresse de livraison</h2>
-    <?php if ($adresses): ?>
-      <form method="post" action="/commande/validation" class="formulaire">
-        <?= champ_csrf() ?>
-        <?php foreach ($adresses as $a): ?>
-          <label class="choix">
-            <input type="radio" name="id_adresse" value="<?= $a->id() ?>" <?= $a->parDefaut() ? 'checked' : '' ?> required>
-            <span><strong><?= e($a->libelle()) ?></strong><br><?= e($a->enLigne()) ?></span>
-          </label>
-        <?php endforeach; ?>
-        <button class="bouton" type="submit">Commander (<?= euros($total) ?>)</button>
-      </form>
-    <?php else: ?>
-      <p>Ajoutez une adresse pour continuer.</p>
-    <?php endif; ?>
-
-    <details <?= $adresses ? '' : 'open' ?>>
-      <summary>Nouvelle adresse</summary>
-      <?php $retour = '/commande/validation'; require dirname(__DIR__) . '/compte/_form_adresse.php'; ?>
-    </details>
+    <form method="post" action="/commande/validation" class="formulaire">
+      <?= champ_csrf() ?>
+      <label class="champ">Rue
+        <input type="text" name="rue" value="<?= ancien($saisie, 'rue') ?>" required maxlength="255" autocomplete="street-address">
+      </label>
+      <div class="grille-2">
+        <label class="champ">Code postal
+          <input type="text" name="code_postal" value="<?= ancien($saisie, 'code_postal') ?>" required maxlength="10" autocomplete="postal-code">
+        </label>
+        <label class="champ">Ville
+          <input type="text" name="ville" value="<?= ancien($saisie, 'ville') ?>" required maxlength="100" autocomplete="address-level2">
+        </label>
+      </div>
+      <button class="bouton" type="submit">Commander (<?= euros($total) ?>)</button>
+    </form>
   </section>
 </div>
