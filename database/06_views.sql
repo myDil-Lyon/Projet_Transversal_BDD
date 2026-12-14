@@ -22,11 +22,12 @@ SELECT c.id_categorie, c.nom, c.description,
  GROUP BY c.id_categorie, c.nom, c.description;
 
 -- Commandes avec le nom du client et le suivi de livraison
+-- (une commande annulée n'a plus de livraison en cours)
 CREATE OR REPLACE VIEW v_commandes AS
 SELECT c.id_commande, c.id_utilisateur,
        CONCAT(u.prenom, ' ', u.nom) AS client,
        c.date_commande, c.statut, c.montant_total,
-       l.statut AS statut_livraison, l.transporteur, l.numero_suivi,
+       IF(c.statut = 'annulee', 'annulee', l.statut) AS statut_livraison, l.transporteur, l.numero_suivi,
        CONCAT(l.rue, ', ', l.code_postal, ' ', l.ville) AS adresse_livraison
   FROM commandes c
   JOIN utilisateurs u ON u.id_utilisateur = c.id_utilisateur

@@ -94,7 +94,7 @@
 |---|---|---|
 | `v_catalogue` | Produits en vente avec le nom de leur catégorie | client |
 | `v_categories` | Catégories avec leur nombre de produits en vente | client, admin |
-| `v_commandes` | Commandes avec nom du client, adresse et suivi | admin (et `mesCommandes`, `exporterCommandesCSV`) |
+| `v_commandes` | Commandes avec nom du client, adresse et suivi (livraison « annulee » si la commande l'est) | admin (et `mesCommandes`, `exporterCommandesCSV`) |
 | `v_details_commandes` | Lignes avec nom du produit, prix payé et sous-total | admin (et `detailCommande`, export) |
 | `v_paiements_securises` | Paiements **masqués** : ni jeton, ni titulaire, carte réduite à `**** **** **** 4242` | admin |
 

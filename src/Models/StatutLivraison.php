@@ -8,6 +8,7 @@ enum StatutLivraison: string
     case EnPreparation = 'en_preparation';
     case Expediee      = 'expediee';
     case Livree        = 'livree';
+    case Annulee       = 'annulee';
 
     public function libelle(): string
     {
@@ -15,6 +16,7 @@ enum StatutLivraison: string
             self::EnPreparation => 'En préparation',
             self::Expediee      => 'Expédiée',
             self::Livree        => 'Livrée',
+            self::Annulee       => 'Annulée',
         };
     }
 }
