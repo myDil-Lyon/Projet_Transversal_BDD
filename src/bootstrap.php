@@ -19,6 +19,12 @@ App\Core\Config::charger(dirname(__DIR__) . '/.env');
 $enDev = App\Core\Config::get('APP_ENV') === 'dev';
 ini_set('display_errors', $enDev ? '1' : '0');
 
+// En production, le relais HTTPS (Caddy) transmet en HTTP au conteneur PHP,
+// qui n'est joignable que par lui : on reprend le protocole vu par le visiteur.
+if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+    $_SERVER['HTTPS'] = 'on';   // le cookie de session devient « secure »
+}
+
 App\Core\Session::demarrer();
 
 // Erreurs non rattrapées : page propre pour l'utilisateur, détail en dev seulement
