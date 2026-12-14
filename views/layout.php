@@ -21,6 +21,7 @@
         <a href="/">Catalogue</a>
         <?php if ($utilisateurConnecte): ?>
           <?php if (($utilisateurConnecte['role'] ?? '') === 'admin'): ?><a href="/admin/commandes">Administration</a><?php endif; ?>
+          <?php if (($utilisateurConnecte['role'] ?? '') === 'fournisseur'): ?><a href="/fournisseur">Ma boutique</a><?php endif; ?>
           <a href="/mon-compte">Mes commandes</a>
           <form method="post" action="/deconnexion" class="entete__deconnexion">
             <?= champ_csrf() ?>
@@ -44,7 +45,8 @@
 
   <footer class="pied">
     <div class="conteneur">
-      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne · <a href="/credits-photos">Crédits photos</a></p>
+      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne · <a href="/credits-photos">Crédits photos</a>
+        · <a href="/securite">Sécurité et données</a> · <a href="/devenir-fournisseur">Devenir fournisseur</a></p>
     </div>
   </footer>
 

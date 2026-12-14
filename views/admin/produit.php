@@ -3,6 +3,23 @@
 <h1><?= e($produit->nom()) ?> <?php if (!$produit->actif()): ?><span class="badge badge--annulee">Retiré de la vente</span><?php endif; ?></h1>
 <?php require __DIR__ . '/_menu.php'; ?>
 
+<?php if ($produit->boutique()): ?>
+  <p>Produit de la boutique <strong><?= e($produit->boutique()) ?></strong> ·
+    <span class="badge badge--<?= e($produit->validation()) ?>"><?= e($produit->etat()) ?></span></p>
+<?php endif; ?>
+<?php if ($produit->validation() === 'en_attente'): ?>
+  <form method="post" action="/admin/produits/<?= $produit->id() ?>/validation" class="formulaire carte carte--etroite carte--attention">
+    <?= champ_csrf() ?>
+    <h2>Validation</h2>
+    <p class="aide">Vérifiez la fiche ci-dessous avant de la mettre en ligne.</p>
+    <label class="champ">Motif (obligatoire en cas de refus) <input type="text" name="motif" maxlength="255"></label>
+    <div class="actions-ligne">
+      <button class="bouton" type="submit" name="decision" value="accepter">Accepter et mettre en ligne</button>
+      <button class="bouton bouton--danger" type="submit" name="decision" value="refuser">Refuser</button>
+    </div>
+  </form>
+<?php endif; ?>
+
 <form method="post" action="/admin/produits/<?= $produit->id() ?>" class="formulaire carte carte--etroite">
   <?= champ_csrf() ?>
   <?php $valeurs = ['id_categorie' => $produit->idCategorie(), 'nom' => $produit->nom(),

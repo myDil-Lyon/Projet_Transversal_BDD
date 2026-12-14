@@ -19,6 +19,7 @@ $photo = image_produit(['id_produit' => $produit->id(), 'image_url' => $produit-
   <div data-produit data-id="<?= $produit->id() ?>" data-nom="<?= e($produit->nom()) ?>"
        data-prix="<?= e($produit->prix()) ?>" data-stock="<?= $produit->stock() ?>" data-image="<?= e($photo ?? '') ?>">
     <h1><?= e($produit->nom()) ?></h1>
+    <?php if ($produit->boutique()): ?><p class="aide">Vendu par <strong><?= e($produit->boutique()) ?></strong></p><?php endif; ?>
     <p class="produit__prix prix-grand"><?= euros($produit->prix()) ?></p>
     <p class="dispo dispo--<?= $produit->stock() === 0 ? 'rupture' : ($produit->stock() < 10 ? 'faible' : 'ok') ?>">
       <?= $produit->stock() === 0 ? 'Rupture' : ($produit->stock() < 10 ? 'Plus que ' . $produit->stock() . ' en stock' : 'En stock') ?>

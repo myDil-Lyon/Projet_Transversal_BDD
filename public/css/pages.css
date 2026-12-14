@@ -122,3 +122,44 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 /* fondu du voile derrière le panier */
 .voile { opacity: 0; transition: opacity .25s; }
 .voile.visible { opacity: 1; }
+
+/* ------------------------------------------------------------ Messages */
+.alerte { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px 10px; border-left-width: 4px;
+  overflow-wrap: anywhere; animation: apparition .25s ease-out; }
+.alerte::before { font-weight: bold; }
+.alerte--succes::before { content: "✓"; }
+.alerte--erreur::before { content: "!"; }
+.alerte--info::before { content: "i"; font-style: italic; }
+.alerte__fermer { margin-left: auto; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.alerte--part { opacity: 0; transition: opacity .4s; }
+@keyframes apparition { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ------------------------------------------------------------ Cartes, tableaux, boutons */
+.carte { border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
+.carte--centree h1 { margin-bottom: 8px; }
+.carte--attention { border-color: var(--faible); background: #fffaf0; }
+.tableau tbody tr:hover { background: #f7fafb; }
+.bouton { border-radius: 6px; transition: background-color .15s, transform .05s; }
+.bouton:active:not(:disabled) { transform: translateY(1px); }
+.badge--approuve, .badge--valide { background: #eef7ee; color: var(--ok); }
+.badge--refuse { background: #fdeeee; color: var(--rupture); }
+
+/* ------------------------------------------------------------ Mot de passe et saisie */
+.mdp { display: flex; gap: 6px; }
+.mdp input { flex: 1; min-width: 0; }
+.mdp button { border: 1px solid var(--trait); border-radius: 4px; background: var(--fond-gris); padding: 0 10px; cursor: pointer; font-size: .8rem; }
+.regles-mdp { list-style: none; margin: -4px 0 0; padding: 0; font-size: .82rem; color: var(--gris); }
+.regles-mdp li::before { content: "○"; display: inline-block; width: 1.3em; }
+.regles-mdp li.ok { color: var(--ok); }
+.regles-mdp li.ok::before { content: "✓"; }
+.correspondance { min-height: 1.2em; color: var(--rupture); }
+.correspondance.ok { color: var(--ok); }
+.compte-caracteres { align-self: flex-end; color: var(--gris); font-size: .8rem; }
+.avis-securite { padding: 8px 12px; border: 1px solid #f0d9a8; border-radius: 6px; background: #fff8e8; font-size: .85rem; }
+
+/* ------------------------------------------------------------ Pages de texte */
+.page-texte { max-width: 680px; }
+.page-texte h2 { margin: 24px 0 8px; font-size: 1.1rem; }
+.page-texte li { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .alerte { animation: none; } .bouton, .alerte--part { transition: none; } }

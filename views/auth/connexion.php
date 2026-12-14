@@ -1,5 +1,6 @@
 <div class="carte carte--etroite carte--centree">
   <h1>Connexion</h1>
+  <?php require dirname(__DIR__) . '/partials/avis_connexion.php'; ?>
   <form method="post" action="/connexion" class="formulaire">
     <?= champ_csrf() ?>
     <label class="champ">E-mail
@@ -10,5 +11,5 @@
     </label>
     <button class="bouton" type="submit">Se connecter</button>
   </form>
-  <p class="aide">Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
+  <p class="aide">Pas encore de compte ? <a href="/inscription">Créer un compte</a> · <a href="/devenir-fournisseur">Devenir fournisseur</a></p>
 </div>
