@@ -38,16 +38,6 @@ function ancien(array $saisie, string $champ, string $defaut = ''): string
     return e(is_string($v) ? $v : $defaut);
 }
 
-/** Étoiles pleines et vides pour une note sur 5. */
-function etoiles(?float $note): string
-{
-    if ($note === null) {
-        return '';
-    }
-    $pleines = (int) round($note);
-    return str_repeat('★', $pleines) . str_repeat('☆', 5 - $pleines);
-}
-
 /** Attribut aria-current pour le lien de la page en cours (menus). $exact = false : tout ce qui commence par $chemin. */
 function page_active(string $chemin, bool $exact = false): string
 {

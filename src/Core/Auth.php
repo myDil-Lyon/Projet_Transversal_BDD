@@ -24,27 +24,6 @@ final class Auth
         ]);
     }
 
-    /**
-     * Relit le compte en base à chaque page : un compte désactivé est
-     * déconnecté, un changement de rôle s'applique tout de suite.
-     */
-    public static function synchroniser(): void
-    {
-        $u = Session::get('utilisateur');
-        if (!$u) {
-            return;
-        }
-        $compte = Utilisateur::monProfil((int) $u['id']);
-        if ($compte === null) {
-            Session::retirer('utilisateur');
-            Session::regenerer();
-            Session::flash('info', 'Ce compte a été désactivé.');
-            return;
-        }
-        $u['role'] = $compte->role()->value;
-        Session::set('utilisateur', $u);
-    }
-
     public static function deconnecter(): void
     {
         Session::detruire();
@@ -70,16 +49,5 @@ final class Auth
     public static function utilisateur(): ?array
     {
         return Session::get('utilisateur');
-    }
-
-    /** Met à jour le nom affiché après une modification du profil. */
-    public static function rafraichir(string $prenom, string $nom): void
-    {
-        $u = Session::get('utilisateur');
-        if ($u) {
-            $u['prenom'] = $prenom;
-            $u['nom'] = $nom;
-            Session::set('utilisateur', $u);
-        }
     }
 }

@@ -1,13 +1,12 @@
 -- =====================================================================
 -- 08 - Jeu de données : 10 catégories, 100 produits, comptes de démo,
---      quelques commandes passées avec les procédures (=> triggers testés)
---      et deux avis clients sur une commande livrée
+--      et quelques commandes passées avec les procédures (=> triggers testés)
 --
 -- Comptes de démonstration (mot de passe en clair pour les tests) :
 --   admin@boutique.test      / Admin123!
 --   alice.martin@mail.test   / Client123!
 --   karim.benali@mail.test   / Client123!
---   sofia.martin@mail.test   / Client123!   (partage l'adresse d'Alice)
+--   sofia.martin@mail.test   / Client123!
 -- =====================================================================
 USE ecommerce;
 SET NAMES utf8mb4;
@@ -139,43 +138,27 @@ INSERT INTO produits (id_categorie, nom, description, prix, stock) VALUES
 -- ---------------------------------------------------------------------
 -- Comptes (hash bcrypt générés avec password_hash() en PHP)
 -- ---------------------------------------------------------------------
-INSERT INTO utilisateurs (id_utilisateur, nom, prenom, email, mot_de_passe_hash, telephone, role) VALUES
- (1, 'Admin',  'Boutique', 'admin@boutique.test',    '$2y$12$LMqekYioiZkYHmtUG28aFuIqVcL/eYP9zfejanxKW3IJ6mJty7gZ6', NULL,         'admin'),
- (2, 'Martin', 'Alice',    'alice.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', '0601020304', 'client'),
- (3, 'Benali', 'Karim',    'karim.benali@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', '0605060708', 'client'),
- (4, 'Martin', 'Sofia',    'sofia.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', NULL,         'client');
-
-INSERT INTO adresses (id_adresse, rue, code_postal, ville) VALUES
- (1, '12 rue de la République', '69002', 'Lyon'),
- (2, '5 place Bellecour',       '69002', 'Lyon'),
- (3, '48 avenue Jean Jaurès',   '69007', 'Lyon');
-
--- Carnet d'adresses : l'adresse 1 est partagée par Alice et Sofia (même foyer)
-INSERT INTO utilisateurs_adresses (id_utilisateur, id_adresse, libelle, par_defaut) VALUES
- (2, 1, 'Domicile', TRUE),
- (2, 2, 'Travail',  FALSE),
- (3, 3, 'Domicile', TRUE),
- (4, 1, 'Domicile', TRUE);
+INSERT INTO utilisateurs (id_utilisateur, nom, prenom, email, mot_de_passe_hash, role) VALUES
+ (1, 'Admin',  'Boutique', 'admin@boutique.test',    '$2y$12$LMqekYioiZkYHmtUG28aFuIqVcL/eYP9zfejanxKW3IJ6mJty7gZ6', 'admin'),
+ (2, 'Martin', 'Alice',    'alice.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client'),
+ (3, 'Benali', 'Karim',    'karim.benali@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client'),
+ (4, 'Martin', 'Sofia',    'sofia.martin@mail.test', '$2y$12$R3BLl.8yBGU/0u1nmfADQeEvSKGZY2nkqMJfqUnPYb.0rNGAr5Tj.', 'client');
 
 -- ---------------------------------------------------------------------
 -- Commandes de démonstration, passées via les procédures
--- (le stock, le montant total et l'historique sont gérés par les triggers)
+-- (prix payé, stock et total sont gérés par les triggers)
 -- ---------------------------------------------------------------------
-CALL passerCommande(2, 1, '[{"id_produit": 1, "quantite": 1}, {"id_produit": 5, "quantite": 2}]', @c1);
-CALL enregistrerPaiement(@c1, 'carte', 'tok_demo_0001', '4242', 'Alice Martin', NULL);
+CALL passerCommande(2, '12 rue de la République', '69002', 'Lyon', '[{"id_produit": 1, "quantite": 1}, {"id_produit": 5, "quantite": 2}]', @c1);
+CALL enregistrerPaiement(@c1, 'carte', 'tok_demo_0001', '4242', 'Alice Martin', 2);
 
-CALL passerCommande(3, 3, '[{"id_produit": 21, "quantite": 1}, {"id_produit": 71, "quantite": 1}, {"id_produit": 76, "quantite": 3}]', @c2);
-CALL enregistrerPaiement(@c2, 'paypal', 'pp_demo_0002', NULL, 'Karim Benali', NULL);
+CALL passerCommande(3, '48 avenue Jean Jaurès', '69007', 'Lyon', '[{"id_produit": 21, "quantite": 1}, {"id_produit": 71, "quantite": 1}, {"id_produit": 76, "quantite": 3}]', @c2);
+CALL enregistrerPaiement(@c2, 'paypal', 'pp_demo_0002', NULL, 'Karim Benali', 3);
 CALL expedierCommande(@c2, 'Colissimo', '6A12345678901');   -- commande ET livraison passent à « expediee »
 
-CALL passerCommande(2, 2, '[{"id_produit": 11, "quantite": 1}]', @c3);
+CALL passerCommande(2, '5 place Bellecour', '69002', 'Lyon', '[{"id_produit": 11, "quantite": 1}]', @c3);
 CALL annulerCommande(@c3, 2);   -- => le PC est remis en stock par trigger
 
--- Commande livrée d'Alice : elle peut donc laisser un avis sur ses produits
-CALL passerCommande(2, 1, '[{"id_produit": 3, "quantite": 1}, {"id_produit": 5, "quantite": 1}]', @c4);
-CALL enregistrerPaiement(@c4, 'carte', 'tok_demo_0004', '4242', 'Alice Martin', NULL);
+CALL passerCommande(2, '12 rue de la République', '69002', 'Lyon', '[{"id_produit": 3, "quantite": 1}]', @c4);
+CALL enregistrerPaiement(@c4, 'carte', 'tok_demo_0004', '4242', 'Alice Martin', 2);
 CALL expedierCommande(@c4, 'Chronopost', 'XY987654321FR');
 CALL confirmerLivraison(@c4);
-
-CALL donnerAvis(2, 3, 5, 'Très bonne tablette, écran lumineux et bonne autonomie.');
-CALL donnerAvis(2, 5, 4, 'Protège bien, mais la couleur est un peu plus foncée que sur la photo.');

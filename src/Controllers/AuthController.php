@@ -14,7 +14,7 @@ final class AuthController extends Controller
     public function connexion(): void
     {
         if (Auth::estConnecte()) {
-            $this->rediriger(Auth::estAdmin() ? '/admin' : '/mon-compte');
+            $this->rediriger(Auth::estAdmin() ? '/admin/commandes' : '/mon-compte');
         }
         $this->afficher('auth/connexion', ['titre' => 'Connexion']);
     }
@@ -22,16 +22,10 @@ final class AuthController extends Controller
     public function seConnecter(): void
     {
         $this->verifierCsrf();
-        try {
-            $utilisateur = Utilisateur::authentifier($this->texte('email'), (string) ($_POST['mot_de_passe'] ?? ''));
-            $message = 'E-mail ou mot de passe incorrect.';
-        } catch (ErreurMetier $e) {   // compte bloqué temporairement
-            $utilisateur = null;
-            $message = $e->getMessage();
-        }
+        $utilisateur = Utilisateur::authentifier($this->texte('email'), (string) ($_POST['mot_de_passe'] ?? ''));
         if ($utilisateur === null) {
             Session::memoriserSaisie($_POST);
-            Session::flash('erreur', $message);
+            Session::flash('erreur', 'E-mail ou mot de passe incorrect.');
             $this->rediriger('/connexion');
         }
         Auth::connecter($utilisateur);
@@ -80,6 +74,6 @@ final class AuthController extends Controller
     {
         $cible = Session::get('apres_connexion');
         Session::retirer('apres_connexion');
-        return is_string($cible) ? $cible : (Auth::estAdmin() ? '/admin' : '/mon-compte');
+        return is_string($cible) ? $cible : (Auth::estAdmin() ? '/admin/commandes' : '/mon-compte');
     }
 }

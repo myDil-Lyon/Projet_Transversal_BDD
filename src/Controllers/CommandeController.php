@@ -10,7 +10,6 @@ use App\Models\Commande;
 use App\Models\MethodePaiement;
 use App\Models\Panier;
 use App\Models\StatutCommande;
-use App\Models\Utilisateur;
 
 /** Tunnel de commande : panier → adresse → commande → paiement. */
 final class CommandeController extends Controller
@@ -34,7 +33,7 @@ final class CommandeController extends Controller
 
     public function validation(): void
     {
-        $idUtilisateur = $this->exigerConnexion();
+        $this->exigerConnexion();
         $panier = Panier::depuisJson((string) Session::get('panier', ''));
         if ($panier->estVide()) {
             Session::flash('info', 'Votre panier est vide.');
@@ -54,12 +53,10 @@ final class CommandeController extends Controller
                 : "{$retires} articles ne sont plus en vente : ils ont été retirés de votre commande.");
             $panier = $disponible;
         }
-        $client = Utilisateur::monProfil($idUtilisateur);
         $this->afficher('commande/validation', [
-            'titre'    => 'Valider ma commande',
-            'lignes'   => $panier->lignes(),
-            'total'    => $panier->total(),
-            'adresses' => $client?->mesAdresses() ?? [],
+            'titre'  => 'Valider ma commande',
+            'lignes' => $panier->lignes(),
+            'total'  => $panier->total(),
         ]);
     }
 
@@ -69,9 +66,11 @@ final class CommandeController extends Controller
         $idUtilisateur = $this->exigerConnexion();
         $panier = Panier::depuisJson((string) Session::get('panier', ''));
         try {
-            $idCommande = Commande::passerCommande($idUtilisateur, (int) $this->entier('id_adresse', 0), $panier);
+            $idCommande = Commande::passerCommande($idUtilisateur, $this->texte('rue'),
+                $this->texte('code_postal'), $this->texte('ville'), $panier);
         } catch (ErreurMetier $e) {
             // ex. « Stock insuffisant pour le produit #7 » : rien n'a été enregistré (ROLLBACK)
+            Session::memoriserSaisie($_POST);
             Session::flash('erreur', $e->getMessage());
             $this->rediriger('/commande/validation');
         }
@@ -97,7 +96,7 @@ final class CommandeController extends Controller
         $this->afficher('commande/paiement', [
             'titre'       => 'Paiement',
             'commande'    => $commande,
-            'lignes'      => $commande->lignes($idUtilisateur),
+            'lignes'      => $commande->lignesClient($idUtilisateur),
             'methodes'    => MethodePaiement::cases(),
             'viderPanier' => $viderPanier,
         ]);

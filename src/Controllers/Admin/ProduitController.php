@@ -11,16 +11,15 @@ use App\Models\Produit;
 
 final class ProduitController extends Controller
 {
+    private const SEUIL_STOCK_FAIBLE = 10;
+
     public function index(): void
     {
         $this->exigerAdmin();
-        $idCategorie = (int) $this->parametre('categorie') ?: null;
         $this->afficher('admin/produits', [
-            'titre'       => 'Produits',
-            'produits'    => Produit::tousAdmin($this->parametre('q'), $idCategorie),
-            'categories'  => Categorie::toutes(),
-            'recherche'   => $this->parametre('q'),
-            'idCategorie' => $idCategorie,
+            'titre'    => 'Produits',
+            'produits' => Produit::tousAdmin(),
+            'alertes'  => Produit::alerteStockFaible(self::SEUIL_STOCK_FAIBLE),
         ]);
     }
 
@@ -35,11 +34,7 @@ final class ProduitController extends Controller
         $this->verifierCsrf();
         $this->exigerAdmin();
         try {
-            $prix = $this->decimal('prix');
-            $stock = $this->entier('stock');
-            if ($prix === null || $stock === null) {
-                throw new ErreurMetier('Le prix et le stock doivent être des nombres');
-            }
+            [$prix, $stock] = $this->prixEtStock();
             $id = Produit::ajouterProduit((int) $this->entier('id_categorie', 0), $this->texte('nom'),
                 $this->texte('description'), $prix, $stock, $this->texte('image_url'));
         } catch (ErreurMetier $e) {
@@ -53,17 +48,11 @@ final class ProduitController extends Controller
 
     public function fiche(int $id): void
     {
-        $this->exigerAdmin();
-        $produit = Produit::trouverAdmin($id);
-        if ($produit === null) {
-            $this->introuvable('Produit introuvable');
-            return;
-        }
+        $produit = $this->produit($id);
         $this->afficher('admin/produit', [
             'titre'      => $produit->nom(),
             'produit'    => $produit,
             'categories' => Categorie::toutes(),
-            'historique' => $produit->historique(),
         ]);
     }
 
@@ -71,26 +60,11 @@ final class ProduitController extends Controller
     {
         $this->verifierCsrf();
         $produit = $this->produit($id);
-        $this->tenter(fn () => $produit->modifierFiche((int) $this->entier('id_categorie', 0), $this->texte('nom'),
-            $this->texte('description'), $this->texte('image_url')), 'Fiche produit enregistrée.', "/admin/produits/{$id}");
-    }
-
-    public function prix(int $id): void
-    {
-        $this->verifierCsrf();
-        $produit = $this->produit($id);
         $this->tenter(function () use ($produit) {
-            $prix = $this->decimal('prix') ?? throw new ErreurMetier('Le prix doit être un nombre');
-            $produit->modifierPrix($prix);
-        }, "Prix modifié. L'ancien prix est conservé dans l'historique.", "/admin/produits/{$id}");
-    }
-
-    public function stock(int $id): void
-    {
-        $this->verifierCsrf();
-        $produit = $this->produit($id);
-        $this->tenter(fn () => $produit->reapprovisionnerProduit((int) $this->entier('quantite', 0), $this->texte('motif')),
-            'Stock réapprovisionné.', "/admin/produits/{$id}");
+            [$prix, $stock] = $this->prixEtStock();
+            $produit->modifier((int) $this->entier('id_categorie', 0), $this->texte('nom'),
+                $this->texte('description'), $this->texte('image_url'), $prix, $stock);
+        }, 'Produit enregistré.', "/admin/produits/{$id}");
     }
 
     public function activation(int $id): void
@@ -100,6 +74,17 @@ final class ProduitController extends Controller
         $actif = !$produit->actif();
         $this->tenter(fn () => $produit->definirActif($actif),
             $actif ? 'Produit remis en vente.' : 'Produit retiré de la vente.', "/admin/produits/{$id}");
+    }
+
+    /** @return array{float, int} */
+    private function prixEtStock(): array
+    {
+        $prix = $this->decimal('prix');
+        $stock = $this->entier('stock');
+        if ($prix === null || $stock === null) {
+            throw new ErreurMetier('Le prix et le stock doivent être des nombres');
+        }
+        return [$prix, $stock];
     }
 
     private function produit(int $id): Produit

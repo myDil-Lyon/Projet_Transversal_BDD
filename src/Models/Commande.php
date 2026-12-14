@@ -9,7 +9,6 @@ use App\Core\ErreurMetier;
 final class Commande extends Entite
 {
     public function id(): int { return (int) $this->ligne['id_commande']; }
-    public function idUtilisateur(): ?int { return isset($this->ligne['id_utilisateur']) ? (int) $this->ligne['id_utilisateur'] : null; }
     public function client(): ?string { return $this->ligne['client'] ?? null; }
     public function dateCommande(): \DateTimeImmutable { return $this->date('date_commande'); }
     public function statut(): StatutCommande { return StatutCommande::from((string) $this->ligne['statut']); }
@@ -24,34 +23,25 @@ final class Commande extends Entite
     // ------------------------------------------------------------ côté client
 
     /** Crée la commande en tout ou rien (procédure passerCommande + triggers). */
-    public static function passerCommande(int $idUtilisateur, int $idAdresse, Panier $panier): int
+    public static function passerCommande(int $idUtilisateur, string $rue, string $codePostal, string $ville, Panier $panier): int
     {
         if ($panier->estVide()) {
             throw new ErreurMetier('Le panier est vide ou invalide');
         }
-        return (int) Database::appelerAvecSortie('passerCommande', [$idUtilisateur, $idAdresse, $panier->versJson()]);
+        if ($rue === '' || $ville === '' || mb_strlen($rue) > 255 || mb_strlen($ville) > 100) {
+            throw new ErreurMetier('Adresse de livraison incomplète');
+        }
+        if (!preg_match('/^[0-9A-Za-z -]{3,10}$/', $codePostal)) {
+            throw new ErreurMetier('Code postal invalide');
+        }
+        return (int) Database::appelerAvecSortie('passerCommande',
+            [$idUtilisateur, $rue, $codePostal, $ville, $panier->versJson()]);
     }
 
     /** @return list<self> */
     public static function pourClient(int $idUtilisateur): array
     {
         return self::depuisLignes(Database::appeler('mesCommandes', [$idUtilisateur]));
-    }
-
-    /** Le client a-t-il reçu ce produit ? (même règle que le trigger des avis, RG22) */
-    public static function produitRecu(int $idUtilisateur, int $idProduit): bool
-    {
-        foreach (self::pourClient($idUtilisateur) as $commande) {
-            if ($commande->statut() !== StatutCommande::Livree) {
-                continue;
-            }
-            foreach ($commande->lignes($idUtilisateur) as $ligne) {
-                if ($ligne->idProduit() === $idProduit) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /** Une commande, seulement si elle appartient au client. */
@@ -65,35 +55,28 @@ final class Commande extends Entite
         return null;
     }
 
-    /**
-     * Lignes de la commande. $idUtilisateur = client connecté ; null pour un
-     * administrateur (la procédure vérifie alors seulement que la commande existe).
-     *
-     * @return list<LigneCommande>
-     */
-    public function lignes(?int $idUtilisateur): array
+    /** @return list<LigneCommande> la procédure refuse la commande d'un autre client */
+    public function lignesClient(int $idUtilisateur): array
     {
-        $role = $idUtilisateur === null ? Database::ADMIN : Database::CLIENT;
-        return LigneCommande::depuisLignes(Database::appeler('detailCommande', [$this->id(), $idUtilisateur], $role));
+        return LigneCommande::depuisLignes(Database::appeler('detailCommande', [$this->id(), $idUtilisateur]));
     }
 
-    /** La remise en stock et le remboursement sont faits par trigger (RG13, RG17). */
-    public function annulerCommande(?int $idUtilisateur): void
+    /** La remise en stock et le remboursement sont faits par trigger. */
+    public function annulerCommande(int $idUtilisateur): void
     {
-        $role = $idUtilisateur === null ? Database::ADMIN : Database::CLIENT;
-        Database::appeler('annulerCommande', [$this->id(), $idUtilisateur], $role);
+        Database::appeler('annulerCommande', [$this->id(), $idUtilisateur]);
     }
 
     /**
      * Paiement : le prestataire (simulé) renvoie un jeton ; seuls le jeton et
-     * les 4 derniers chiffres de la carte sont enregistrés (RG16).
+     * les 4 derniers chiffres de la carte sont enregistrés.
      */
     public function payer(MethodePaiement $methode, string $titulaire, int $idUtilisateur): void
     {
         if ($this->statut() !== StatutCommande::EnAttente) {
             throw new ErreurMetier("Cette commande n'est pas en attente de paiement");
         }
-        if ($titulaire === '') {
+        if ($titulaire === '' || mb_strlen($titulaire) > 150) {
             throw new ErreurMetier('Le nom du titulaire est obligatoire');
         }
         $autorisation = PrestatairePaiementSimule::autoriser($methode, $this->montantTotal());
@@ -111,12 +94,19 @@ final class Commande extends Entite
             $sql .= ' WHERE statut = ?';
             $params[] = $statut->value;
         }
-        return self::depuisLignes(Database::lignes($sql . ' ORDER BY date_commande DESC', $params, Database::ADMIN));
+        return self::depuisLignes(Database::lignes($sql . ' ORDER BY id_commande DESC', $params, Database::ADMIN));
     }
 
     public static function trouver(int $id): ?self
     {
         return self::depuisLigne(Database::ligne('SELECT * FROM v_commandes WHERE id_commande = ?', [$id], Database::ADMIN));
+    }
+
+    /** @return list<LigneCommande> */
+    public function lignesAdmin(): array
+    {
+        return LigneCommande::depuisLignes(Database::lignes(
+            'SELECT * FROM v_details_commandes WHERE id_commande = ?', [$this->id()], Database::ADMIN));
     }
 
     public function expedierCommande(string $transporteur, string $numeroSuivi): void
@@ -134,24 +124,10 @@ final class Commande extends Entite
         return Paiement::pourCommande($this->id());
     }
 
-    /** @return list<array<string, mixed>> lignes de l'export CSV (rapportDetailsCommandes) */
-    public static function rapportDetailsCommandes(\DateTimeImmutable $debut, \DateTimeImmutable $fin): array
+    /** @return list<string> lignes CSV produites par la procédure exporterCommandesCSV */
+    public static function exporterCommandesCSV(\DateTimeImmutable $debut, \DateTimeImmutable $fin): array
     {
-        if ($debut > $fin) {
-            throw new ErreurMetier('Période invalide');
-        }
-        return Database::appeler('rapportDetailsCommandes', [$debut->format('Y-m-d'), $fin->format('Y-m-d')], Database::ADMIN);
-    }
-
-    /** @return array<string, mixed> indicateurs de la page d'accueil de l'administration */
-    public static function tableauDeBord(): array
-    {
-        return Database::appeler('tableauDeBord', [], Database::ADMIN)[0] ?? [];
-    }
-
-    /** @return list<array<string, mixed>> procédure à curseur rapportVentesMensuel */
-    public static function rapportVentesMensuel(int $annee, int $mois): array
-    {
-        return Database::appeler('rapportVentesMensuel', [$annee, $mois], Database::ADMIN);
+        return array_column(Database::appeler('exporterCommandesCSV',
+            [$debut->format('Y-m-d'), $fin->format('Y-m-d')], Database::ADMIN), 'ligne');
     }
 }

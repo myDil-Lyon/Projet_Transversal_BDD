@@ -21,13 +21,6 @@ final class Paiement extends Entite
         Database::appeler('enregistrerPaiement', [$idCommande, $methode->value, $jeton, $carte4Derniers, $titulaire, $idUtilisateur]);
     }
 
-    /** @return list<self> */
-    public static function tous(): array
-    {
-        return self::depuisLignes(Database::lignes(
-            'SELECT * FROM v_paiements_securises ORDER BY date_paiement DESC', [], Database::ADMIN));
-    }
-
     public static function pourCommande(int $idCommande): ?self
     {
         return self::depuisLigne(Database::ligne(

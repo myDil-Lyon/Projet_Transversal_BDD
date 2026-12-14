@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
-use App\Core\ErreurMetier;
 
 final class Categorie extends Entite
 {
@@ -37,28 +36,5 @@ final class Categorie extends Entite
     public function afficherProduitsCategorie(): array
     {
         return Database::appeler('afficherProduitsCategorie', [$this->id()]);
-    }
-
-    // ------------------------------------------------------------ administration
-
-    public static function creer(string $nom, string $description): int
-    {
-        self::valider($nom);
-        Database::modifier('INSERT INTO categories (nom, description) VALUES (?, ?)', [$nom, $description ?: null]);
-        return Database::dernierId();
-    }
-
-    public function modifier(string $nom, string $description): void
-    {
-        self::valider($nom);
-        Database::modifier('UPDATE categories SET nom = ?, description = ? WHERE id_categorie = ?',
-            [$nom, $description ?: null, $this->id()]);
-    }
-
-    private static function valider(string $nom): void
-    {
-        if ($nom === '' || mb_strlen($nom) > 100) {
-            throw new ErreurMetier('Le nom de la catégorie est obligatoire (100 caractères au plus).');
-        }
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 /**
- * Ligne d'une commande. Le prix unitaire n'est pas stocké dans la ligne :
- * c'est le prix du produit à la date de la commande (fonction prixALaDate).
+ * Ligne d'une commande. Le prix unitaire est le prix payé, recopié dans la
+ * ligne au moment de la commande : un changement de tarif ne le modifie pas.
  */
 final class LigneCommande extends Entite
 {

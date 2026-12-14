@@ -7,7 +7,6 @@ enum StatutLivraison: string
 {
     case EnPreparation = 'en_preparation';
     case Expediee      = 'expediee';
-    case EnTransit     = 'en_transit';
     case Livree        = 'livree';
 
     public function libelle(): string
@@ -15,7 +14,6 @@ enum StatutLivraison: string
         return match ($this) {
             self::EnPreparation => 'En préparation',
             self::Expediee      => 'Expédiée',
-            self::EnTransit     => 'En transit',
             self::Livree        => 'Livrée',
         };
     }
