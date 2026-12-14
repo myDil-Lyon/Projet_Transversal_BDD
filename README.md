@@ -12,7 +12,7 @@ Projet transversal : site e-commerce de 10 catégories et 100 produits.
 
 Adresse : **http://88.96.61.243** (HTTP seulement : si le navigateur avertit que la connexion n'est pas sécurisée, continuer vers le site, et n'y saisir aucune vraie donnée).
 
-Les comptes ont les mêmes e-mails qu'en local, mais **des mots de passe différents, qui ne sont pas dans ce dépôt**. Ils sont dans le fichier `comptoir-acces-serveur.txt`, à demander à Christian.
+Les comptes ont les mêmes e-mails qu'en local, mais **des mots de passe différents, qui ne sont pas dans ce dépôt**. Ils sont dans le fichier `identifiants.txt` (gardé hors de git), à demander à Christian.
 
 1. Ouvrir http://88.96.61.243/connexion.
 2. E-mail : `admin@boutique.test` (administrateur) ou `alice.martin@mail.test` (client).
