@@ -140,7 +140,7 @@ Les scénarios sont rejoués dans un vrai navigateur (Chrome piloté par script)
 
 - **Règle vérifiée :** RG10, RG14
 - **Ce qu'on fait :** Annuler la commande et confirmer.
-- **Attendu :** « Annulée », stock rétabli, paiement remboursé.
+- **Attendu :** « Annulée » (commande et livraison), stock rétabli, paiement remboursé.
 - **Obtenu :** conforme
 
 ![T12 : Annulation et remise en stock](img/tests/T12.jpg)
@@ -261,9 +261,9 @@ Début du fichier CSV obtenu :
 
 ```
 id_commande;date_commande;client;statut;produit;quantite;prix_unitaire;sous_total
-1;2026-12-14 10:25:20;"Alice Martin";livree;"Smartphone Nova X 128 Go";1;599.00;599.00
-1;2026-12-14 10:25:20;"Alice Martin";livree;"Coque silicone universelle";2;14.90;29.80
-2;2026-12-14 10:25:20;"Karim Benali";expediee;"Casque Bluetooth réduction de bruit";1;179.00;179.00
+1;2026-12-14 10:56:45;"Alice Martin";livree;"Smartphone Nova X 128 Go";1;599.00;599.00
+1;2026-12-14 10:56:45;"Alice Martin";livree;"Coque silicone universelle";2;14.90;29.80
+2;2026-12-14 10:56:45;"Karim Benali";expediee;"Casque Bluetooth réduction de bruit";1;179.00;179.00
 ```
 
 ## Tests de la base seule
@@ -307,6 +307,6 @@ ERROR 1370 (42000) at line 18: execute command denied to user 'app_client'@'%' f
 `DOCKER_CONTAINER=ecommerce-db ./scripts/backup.sh`
 
 ```
-[2026-12-14 10:28:00] Début de la sauvegarde de ecommerce
-[2026-12-14 10:28:01] OK : backups/ecommerce_2026-12-14_102800.sql.gz (12K)
+[2026-12-14 10:59:11] Début de la sauvegarde de ecommerce
+[2026-12-14 10:59:13] OK : backups/ecommerce_2026-12-14_105910.sql.gz (12K)
 ```
