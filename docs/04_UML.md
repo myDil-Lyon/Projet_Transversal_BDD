@@ -6,7 +6,8 @@
 |---|---|
 | **Visiteur** | Internaute non connecté : consulte le catalogue, remplit un panier, crée un compte |
 | **Client** | Visiteur connecté. Il **hérite** de tous les cas du visiteur |
-| **Administrateur** | Gère les produits, les commandes et les livraisons |
+| **Fournisseur** | Client qui tient une boutique. Il **hérite** du client et propose des produits |
+| **Administrateur** | Gère les produits, les commandes, les livraisons et les fournisseurs |
 
 ![Diagramme de cas d'utilisation](img/04_UML-1.png)
 
@@ -37,6 +38,15 @@
 | UC16 | Confirmer une livraison | Administrateur | `confirmerLivraison` |
 | UC17 | Exporter les commandes en CSV | Administrateur | `exporterCommandesCSV` |
 
+| UC18 | Devenir fournisseur | Visiteur | `inscrireFournisseur` |
+| UC19 | Gérer ses paramètres (informations, mot de passe, boutique) | Client, Administrateur | `modifierProfil`, `modifierMotDePasse`, `renommerBoutique` |
+| UC20 | Activer son compte par invitation | Fournisseur | `activerInvitation` |
+| UC21 | Proposer un produit | Fournisseur | `ajouterProduitFournisseur` |
+| UC22 | Modifier ses produits | Fournisseur | `produitsFournisseur`, `modifierProduitFournisseur` |
+| UC23 | Inviter un fournisseur | Administrateur | `inviterFournisseur`, `renouvelerInvitation` |
+| UC24 | Approuver ou refuser une demande | Administrateur | `deciderFournisseur` |
+| UC25 | Accepter ou refuser un produit | Administrateur | `validerProduit` |
+
 La sauvegarde quotidienne (`scripts/backup.sh`, lancée par cron) n'est pas un cas d'utilisation du site : c'est une tâche d'exploitation.
 
 ## 2. Diagramme de classes
@@ -55,6 +65,20 @@ classDiagram
         -Role role
         +inscrireUtilisateur(nom, prenom, email, motDePasse)$ Utilisateur
         +authentifier(email, motDePasse)$ Utilisateur
+        +modifierProfil(nom, prenom, email)$ Utilisateur
+        +modifierMotDePasse(ancien, nouveau)$ Utilisateur
+    }
+
+    class Fournisseur {
+        -string nomBoutique
+        -string justification
+        -string statut
+        +inscrire(identite, boutique, justification)$ void
+        +inviter(identite, boutique)$ string
+        +activerInvitation(jeton, motDePasse)$ string
+        +renouvelerInvitation() string
+        +decider(approuve) void
+        +renommerBoutique(nom)$ void
     }
 
     class Categorie {
@@ -73,7 +97,12 @@ classDiagram
         -int stock
         -string imageUrl
         -bool actif
+        -string validation
+        -string motifRefus
         +ajouterProduit()$ int
+        +ajouterPourFournisseur()$ void
+        +modifierPourFournisseur()$ void
+        +valider(accepte, motif) void
         +modifier(categorie, nom, description, image, prix, stock) void
         +definirActif(actif) void
         +alerteStockFaible(seuil)$ Produit[]
@@ -129,6 +158,8 @@ classDiagram
     }
 
     Utilisateur "1" -- "0..*" Commande : passe
+    Utilisateur "1" -- "0..1" Fournisseur : tient
+    Fournisseur "0..1" o-- "0..*" Produit : propose
     Commande "1" *-- "1..*" LigneCommande : contient
     LigneCommande "0..*" --> "1" Produit : concerne
     Categorie "1" o-- "0..*" Produit : regroupe
@@ -160,5 +191,42 @@ stateDiagram-v2
     note right of annulee
         Trigger : remise en stock
         + paiement « rembourse »
+    end note
+```
+
+## 4. Diagramme d'états : validation d'un produit de fournisseur
+
+Un produit n'est visible et achetable que dans l'état « valide ».
+
+```mermaid
+stateDiagram-v2
+    [*] --> en_attente : ajouterProduitFournisseur()
+    en_attente --> valide : validerProduit(accepte)
+    en_attente --> refuse : validerProduit(refus, motif)
+    valide --> en_attente : fiche ou prix modifié
+    refuse --> en_attente : fiche ou prix modifié
+
+    note right of valide
+        Changer seulement le stock
+        ne change pas l'état
+    end note
+```
+
+Les produits ajoutés par l'administrateur sont « valide » dès leur création.
+
+## 5. Diagramme d'états : boutique d'un fournisseur
+
+```mermaid
+stateDiagram-v2
+    [*] --> en_attente : inscrireFournisseur()
+    [*] --> approuve : inviterFournisseur()
+    en_attente --> approuve : deciderFournisseur(oui)
+    en_attente --> refuse : deciderFournisseur(non)
+    approuve --> [*]
+    refuse --> [*]
+
+    note right of approuve
+        Invité : activerInvitation()
+        choisit le mot de passe
     end note
 ```

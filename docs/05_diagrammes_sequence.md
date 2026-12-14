@@ -6,7 +6,7 @@ Les échanges suivent l'architecture du projet :
 Navigateur → public/index.php (Router) → Contrôleur → Modèle → Database (PDO) → MySQL
 ```
 
-PHP se connecte avec le compte **app_client** ou **app_admin** selon la zone du site, et n'envoie que des **requêtes préparées**.
+PHP se connecte avec le compte **app_client**, **app_admin** ou **app_fournisseur** selon la zone du site, et n'envoie que des **requêtes préparées**.
 
 ## 1. Inscription et connexion
 
@@ -186,3 +186,107 @@ sequenceDiagram
     DB-->>SH: Dump SQL
     SH->>SH: Compresse, vérifie, garde 7 jours
 ```
+
+## 8. Un visiteur demande à devenir fournisseur
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visiteur
+    participant C as FournisseurController
+    participant DB as MySQL
+    actor A as Administrateur
+    participant CA as Admin\FournisseurController
+
+    V->>C: POST /devenir-fournisseur (identité, boutique, présentation)
+    C->>DB: CALL inscrireFournisseur(..., hash)
+    DB->>DB: Transaction : compte « fournisseur » + boutique « en_attente »
+    DB-->>C: OK ou erreur (e-mail ou boutique déjà pris)
+    C-->>V: Demande envoyée
+    A->>CA: POST /admin/fournisseurs/{id}/decision
+    CA->>DB: CALL deciderFournisseur(id, approuve)
+    DB-->>CA: OK
+    CA-->>V: E-mail : boutique approuvée ou refusée
+```
+
+## 9. L'administrateur invite un fournisseur
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Administrateur
+    participant CA as Admin\FournisseurController
+    participant DB as MySQL
+    participant M as Courrier (SMTP)
+    actor F as Fournisseur
+    participant C as FournisseurController
+
+    A->>CA: POST /admin/fournisseurs (identité, e-mail, boutique)
+    CA->>CA: jeton aléatoire, empreinte SHA-256
+    CA->>DB: CALL inviterFournisseur(..., empreinte)
+    DB-->>CA: compte créé, sans mot de passe utilisable
+    CA->>M: lien /invitation?jeton=...
+    alt E-mail impossible à envoyer
+        CA-->>A: Lien affiché, à transmettre à la main
+    else
+        M-->>F: E-mail d'invitation
+    end
+    F->>C: POST /invitation (jeton, mot de passe)
+    C->>DB: CALL activerInvitation(empreinte, hash)
+    alt Jeton inconnu, expiré ou déjà utilisé
+        DB-->>C: SIGNAL 45000
+        C-->>F: « Invitation invalide ou expirée »
+    else
+        DB->>DB: Enregistre le mot de passe, efface le jeton
+        C-->>F: Compte activé
+    end
+```
+
+## 10. Un produit est proposé puis validé
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor F as Fournisseur
+    participant C as FournisseurController
+    participant DB as MySQL
+    actor A as Administrateur
+    participant CA as Admin\ProduitController
+
+    F->>C: POST /fournisseur/produits
+    C->>DB: CALL ajouterProduitFournisseur(id, ...)
+    DB->>DB: Vérifie la boutique approuvée
+    DB->>DB: Transaction : ajouterProduit, puis « en_attente »
+    C-->>F: En attente de validation
+    A->>CA: POST /admin/produits/{id}/validation
+    CA->>DB: CALL validerProduit(id, accepte, motif)
+    alt Refus sans motif
+        DB-->>CA: SIGNAL 45000
+    else Accepté
+        DB->>DB: validation = « valide » : visible dans v_catalogue
+    else Refusé
+        DB->>DB: validation = « refuse », motif enregistré
+    end
+```
+
+## 11. Modifier ses paramètres
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Utilisateur
+    participant C as CompteController
+    participant DB as MySQL (app_client)
+
+    U->>C: POST /mon-compte/parametres/profil ou mot-de-passe
+    C->>DB: CALL obtenirUtilisateurParEmail(e-mail de la session)
+    C->>C: password_verify(mot de passe actuel)
+    alt Mot de passe actuel faux
+        C-->>U: Message d'erreur
+    else
+        C->>DB: CALL modifierProfil(...) ou modifierMotDePasse(id, hash)
+        C->>C: Nouvel identifiant de session
+        C-->>U: Enregistré
+    end
+```
+
