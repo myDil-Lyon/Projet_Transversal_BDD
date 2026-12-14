@@ -45,10 +45,39 @@
   </main>
 
   <footer class="pied">
-    <div class="conteneur">
-      <p>Comptoir · Projet transversal EPSI · Système de gestion des commandes en ligne · <a href="/credits-photos">Crédits photos</a>
-        · <a href="/securite">Sécurité et données</a> · <a href="/devenir-fournisseur">Devenir fournisseur</a></p>
+    <div class="conteneur pied__colonnes">
+      <div>
+        <p class="pied__marque">Comptoir</p>
+        <p>Système de gestion des commandes en ligne.</p>
+      </div>
+      <nav aria-labelledby="pied-boutique">
+        <h2 id="pied-boutique">Boutique</h2>
+        <ul>
+          <li><a href="/">Catalogue</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="pied-compte">
+        <h2 id="pied-compte">Mon compte</h2>
+        <ul>
+          <?php if ($utilisateurConnecte): ?>
+            <li><a href="/mon-compte">Mes commandes</a></li>
+            <li><a href="/mon-compte/parametres">Paramètres</a></li>
+          <?php else: ?>
+            <li><a href="/connexion">Connexion</a></li>
+            <li><a href="/inscription">Créer un compte</a></li>
+          <?php endif; ?>
+        </ul>
+      </nav>
+      <nav aria-labelledby="pied-infos">
+        <h2 id="pied-infos">Informations</h2>
+        <ul>
+          <li><a href="/securite">Sécurité et données</a></li>
+          <?php if (!in_array($utilisateurConnecte['role'] ?? '', ['admin', 'fournisseur'], true)): ?><li><a href="/devenir-fournisseur">Devenir fournisseur</a></li><?php endif; ?>
+          <li><a href="/credits-photos">Crédits photos</a></li>
+        </ul>
+      </nav>
     </div>
+    <p class="conteneur pied__mention">Projet transversal EPSI</p>
   </footer>
 
   <!-- Panier : panneau latéral, rempli par /js/app.js -->
