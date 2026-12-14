@@ -14,6 +14,7 @@ final class CatalogueController extends Controller
         $this->afficher('catalogue/accueil', [
             'titre'      => 'Accueil',
             'categories' => Categorie::toutes(),
+            'vitrines'   => Produit::vitrines(),
         ]);
     }
 
@@ -41,12 +42,12 @@ final class CatalogueController extends Controller
         $this->afficher('catalogue/produit', ['titre' => $produit->nom(), 'produit' => $produit]);
     }
 
-    /** Auteurs et licences des photos (obligation des licences Creative Commons). */
     public function securite(): void
     {
         $this->afficher('securite', ['titre' => 'Sécurité et données']);
     }
 
+    /** Auteurs et licences des photos (obligation des licences Creative Commons). */
     public function creditsPhotos(): void
     {
         $fichier = dirname(__DIR__, 2) . '/public/img/produits/credits.json';
