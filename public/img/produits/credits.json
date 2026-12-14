@@ -1,46 +1,4 @@
 {
- "2": {
-  "titre": "File:Samsung galaxy young.jpg",
-  "auteur": "Joydeep",
-  "licence": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Samsung_galaxy_young.jpg",
-  "requete": "android smartphone"
- },
- "3": {
-  "titre": "File:Tablet computer.jpg",
-  "auteur": "KK IN HK",
-  "licence": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Tablet_computer.jpg",
-  "requete": "tablet computer"
- },
- "10": {
-  "titre": "File:Wacom Intuos Pro Tablet with Stylus and Nib (32569722588).jpg",
-  "auteur": "Tony Webster from Minneapolis, Minnesota, United States",
-  "licence": "CC BY 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Wacom_Intuos_Pro_Tablet_with_Stylus_and_Nib_(32569722588).jpg",
-  "requete": "stylus tablet pen"
- },
- "12": {
-  "titre": "File:Asus x21 ultrabook.jpg",
-  "auteur": "Intel Free Press",
-  "licence": "CC BY 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Asus_x21_ultrabook.jpg",
-  "requete": "ultrabook laptop"
- },
- "14": {
-  "titre": "File:Mechanical Keyboard.jpg",
-  "auteur": "SolarMainframe",
-  "licence": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Mechanical_Keyboard.jpg",
-  "requete": "mechanical keyboard"
- },
- "15": {
-  "titre": "File:A wireless computer mouse.jpg",
-  "auteur": "Pixloom",
-  "licence": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:A_wireless_computer_mouse.jpg",
-  "requete": "wireless computer mouse"
- },
  "16": {
   "titre": "File:Samsung T5 Portable External SSD (Solid State Drive) (43544308485).jpg",
   "auteur": "Tony Webster from Minneapolis, Minnesota, United States",
@@ -89,13 +47,6 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:(Zerdo,_Quito)_(espresso_machine_at_the_bar).jpg",
   "requete": "espresso machine"
- },
- "11": {
-  "titre": "File:IBM Thinkpad R51.jpg",
-  "auteur": "André Karwath aka Aka",
-  "licence": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:IBM_Thinkpad_R51.jpg",
-  "requete": "laptop computer"
  },
  "17": {
   "titre": "File:2023 Pendrive'y Verbatim Store ‘n’ Click 16 GB (1).jpg",
@@ -286,13 +237,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall_-_1000_piece_jigsaw_puzzle.jpg",
   "requete": "jigsaw puzzle"
  },
- "4": {
-  "titre": "File:Apple iPad mini mit Retina Display - 5302.jpg",
-  "auteur": "Amada44",
-  "licence": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Apple_iPad_mini_mit_Retina_Display_-_5302.jpg",
-  "requete": "iPad mini"
- },
  "22": {
   "titre": "File:AirPodsEarbuds.jpg",
   "auteur": "TimTom405",
@@ -383,5 +327,236 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Trust_GM-1500_gamepad_controller_3.jpg",
   "requete": "gamepad"
+ },
+ "19": {
+  "titre": "Second Belkin 7-port USB hub",
+  "auteur": "tawalker",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/30139045@N00/2348442090",
+  "requete": "usb hub"
+ },
+ "20": {
+  "titre": "TAKEN: All in one printer, scanner, copier (Monrovia)",
+  "auteur": "shalf",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/99525316@N00/6929843388",
+  "requete": "printer scanner"
+ },
+ "24": {
+  "titre": "Samsung TV UE55F9000 with Sonos wireless speakers PLAY 5 and Sonos soundbar",
+  "auteur": "Pittigrilli",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=121337433",
+  "requete": "soundbar speaker"
+ },
+ "25": {
+  "titre": "Techwood flat screen television from 2010",
+  "auteur": "Percivalor",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=69258276",
+  "requete": "flat screen television"
+ },
+ "30": {
+  "titre": "woolworths hdmi cable",
+  "auteur": "osde8info",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/8764442@N07/3208356495",
+  "requete": "hdmi cable"
+ },
+ "34": {
+  "titre": "Toaster",
+  "auteur": "Donovan Govan",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=118176",
+  "requete": "toaster"
+ },
+ "38": {
+  "titre": "SmartStick® Hand Blender",
+  "auteur": "alberth2",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/84056180@N00/2667841338",
+  "requete": "hand blender"
+ },
+ "39": {
+  "titre": "New clothes iron from Panasonic.",
+  "auteur": "MIKI Yoshihito. (#mikiyoshihito)",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7940758@N07/4431404308",
+  "requete": "clothes iron"
+ },
+ "43": {
+  "titre": "New fleece blanket",
+  "auteur": "Aine D",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/48600087038@N01/1444506",
+  "requete": "fleece blanket"
+ },
+ "45": {
+  "titre": "Floating shelf-1",
+  "auteur": "twintiger007",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/51792270@N03/48331337637",
+  "requete": "floating shelf"
+ },
+ "51": {
+  "titre": "robot!",
+  "auteur": "Crystl",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/10953991@N00/392972359",
+  "requete": "plain t-shirt"
+ },
+ "52": {
+  "titre": "my ol' jeans",
+  "auteur": "aesop",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/99861378@N00/5690411553",
+  "requete": "folded jeans"
+ },
+ "56": {
+  "titre": "L'Adorable Summer Repairs Denim by Scotch & Soda, Vista Leather Sneaker in Plaster Black White by Vince - Shoot 1.2 - #shootsOfficial - Model is Breanna Pugh from Sutherland Models - Photographed by Jason Hargrove - SS2016",
+  "auteur": "shootsOfficial",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/134797126@N06/24956254174",
+  "requete": "leather sneakers"
+ },
+ "58": {
+  "titre": "Vintage Longines 'Grand Prize' Automatic Man's Wristwatch, 10 kt. Gold Case, Dates to 1960s",
+  "auteur": "France1978",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/51764518@N02/8451238649",
+  "requete": "wristwatch"
+ },
+ "61": {
+  "titre": "Blank stare",
+  "auteur": "quinn.anya",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/53326337@N00/5907644308",
+  "requete": "dress on mannequin"
+ },
+ "63": {
+  "titre": "White linen blouse",
+  "auteur": "justnadine",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/55248545@N07/17172198492",
+  "requete": "linen blouse"
+ },
+ "64": {
+  "titre": "Icelandic Wool Sweater",
+  "auteur": "Music Nature",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/50849089@N06/8097326271",
+  "requete": "wool sweater"
+ },
+ "71": {
+  "titre": "Jan 12: The Yoga crew were here!",
+  "auteur": "debtony",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/72966361@N00/8373088886",
+  "requete": "rolled yoga mat"
+ },
+ "72": {
+  "titre": "Dumbbells",
+  "auteur": "qubodup",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/21051491@N02/3210745877",
+  "requete": "dumbbells"
+ },
+ "73": {
+  "titre": "Freshly painted red basement floor, house interior, exercise bike, hairpin tables from the 1950's UW architecture competition, powerbox, basket, refrigerator, elementary chair, framed photographs from 1980, Wedgwood, Seattle, Washington, USA",
+  "auteur": "Wonderlane",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/71401718@N00/5180605800",
+  "requete": "exercise bike"
+ },
+ "74": {
+  "titre": "Soccer ball",
+  "auteur": "shawnzrossi",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/19517696@N00/1217925851",
+  "requete": "soccer ball"
+ },
+ "75": {
+  "titre": "Wood and CFRP tennis rackets",
+  "auteur": "CORE-Materials",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/41639353@N08/4370537412",
+  "requete": "tennis racket"
+ },
+ "78": {
+  "titre": "hiking backpack",
+  "auteur": "andrew.petro",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/14362628@N00/207756390",
+  "requete": "hiking backpack"
+ },
+ "79": {
+  "titre": "Womens Fitness Equipment Skipping Rope",
+  "auteur": "Jonathan Rolande",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/110671496@N06/17122891210",
+  "requete": "skipping rope"
+ },
+ "85": {
+  "titre": "celeteque moisturizer",
+  "auteur": "crizeel ong",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/51316164@N03/8936851760",
+  "requete": "moisturizer"
+ },
+ "87": {
+  "titre": "Gift Set",
+  "auteur": "Tim-Hoggarth",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/101300267@N05/13243580254",
+  "requete": "soap gift set"
+ },
+ "90": {
+  "titre": "open essential oil bottle",
+  "auteur": "1DayReview",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/159770474@N08/30228111798",
+  "requete": "essential oil bottle"
+ },
+ "91": {
+  "titre": "three victorian detective novels",
+  "auteur": "cdrummbks",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/30453880@N04/4508698470",
+  "requete": "detective novel"
+ },
+ "93": {
+  "titre": "Charity Cookbooks",
+  "auteur": "HowardLake",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/53941041@N00/7578142656",
+  "requete": "cookbook"
+ },
+ "95": {
+  "titre": "Playing Cards",
+  "auteur": "ccarlstead",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/27087959@N00/369634461",
+  "requete": "playing cards"
+ },
+ "98": {
+  "titre": "PlayStation 3 games",
+  "auteur": "Sergey Galyonkin",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/22974618@N00/3518429493",
+  "requete": "playstation game case"
+ },
+ "99": {
+  "titre": "BUTFULAKE Xbox One Headset, Gaming Headset for Xbox One, Xbox One S, PS4, PC, Nintendo Switch, Laptop, Mac, Computer, 3.5mm Wired Over-Ear Gaming Headphones with LED Light & Noise Cancelling Mic, Blue",
+  "auteur": "shop8447",
+  "licence": "CC0",
+  "page": "https://www.flickr.com/photos/185514373@N06/49063985346",
+  "requete": "gaming headset"
+ },
+ "100": {
+  "titre": "larousse's french-english english-french dictionary",
+  "auteur": "cdrummbks",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/30453880@N04/5120127663",
+  "requete": "french dictionary"
  }
 }

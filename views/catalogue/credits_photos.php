@@ -1,5 +1,5 @@
 <h1>Crédits photos</h1>
-<p class="intro">Les photos des produits proviennent de Wikimedia Commons et sont publiées sous licence libre. Chaque photo est reproduite avec le nom de son auteur et sa licence.</p>
+<p class="intro">Les photos listées ci-dessous sont sous licence libre et proviennent de Wikimedia Commons et d'Openverse ; chacune est reproduite avec le nom de son auteur et sa licence. Les autres sont des visuels de produits ajoutés par l'équipe à titre d'illustration scolaire.</p>
 <table class="tableau">
   <thead><tr><th>Produit</th><th>Photo</th><th>Auteur</th><th>Licence</th></tr></thead>
   <tbody>
