@@ -1,5 +1,5 @@
 <?php // Choix d'un mot de passe : la politique est affichée et vérifiée en direct (et revérifiée en PHP). ?>
-<label class="champ">Mot de passe
+<label class="champ"><?= e($libelle ?? 'Mot de passe') ?>
   <input type="password" name="mot_de_passe" required minlength="8" autocomplete="new-password"
          data-mdp-nouveau aria-describedby="regles-mdp">
 </label>

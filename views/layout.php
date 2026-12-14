@@ -23,6 +23,7 @@
           <?php if (($utilisateurConnecte['role'] ?? '') === 'admin'): ?><a href="/admin/commandes">Administration</a><?php endif; ?>
           <?php if (($utilisateurConnecte['role'] ?? '') === 'fournisseur'): ?><a href="/fournisseur">Ma boutique</a><?php endif; ?>
           <a href="/mon-compte">Mes commandes</a>
+          <a href="/mon-compte/parametres">Paramètres</a>
           <form method="post" action="/deconnexion" class="entete__deconnexion">
             <?= champ_csrf() ?>
             <button class="lien-bouton" type="submit">Déconnexion</button>
