@@ -8,6 +8,19 @@ Projet transversal : site e-commerce de 10 catégories et 100 produits.
 - Frontend : HTML, CSS et JavaScript natif
 - Déploiement : Oracle Cloud (Always Free), site en ligne sur http://88.96.61.243
 
+## Site en ligne
+
+Adresse : **http://88.96.61.243** (HTTP seulement : si le navigateur avertit que la connexion n'est pas sécurisée, continuer vers le site, et n'y saisir aucune vraie donnée).
+
+Les comptes ont les mêmes e-mails qu'en local, mais **des mots de passe différents, qui ne sont pas dans ce dépôt**. Ils sont dans le fichier `comptoir-acces-serveur.txt`, à demander à Christian.
+
+1. Ouvrir http://88.96.61.243/connexion.
+2. E-mail : `admin@boutique.test` (administrateur) ou `alice.martin@mail.test` (client).
+3. Coller le mot de passe du fichier, après avoir effacé celui que le navigateur aurait rempli tout seul.
+4. Pour l'administrateur, cliquer sur **Administration** en haut de la page.
+
+Installation et vérifications : [docs/10_deploiement.md](docs/10_deploiement.md).
+
 ## Démarrage rapide (développement)
 
 Prérequis : Docker Desktop.
@@ -32,6 +45,8 @@ docker compose down -v && docker compose up -d
 ```
 
 Comptes de démonstration :
+
+Ces mots de passe ne valent qu'en local (`localhost:8080`), pas sur le site en ligne :
 
 | Rôle | E-mail | Mot de passe |
 |---|---|---|
