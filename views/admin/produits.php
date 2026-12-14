@@ -5,7 +5,7 @@
     <summary>Stock faible : <?= pluriel(count($alertes), 'produit') ?></summary>
     <ul>
       <?php foreach ($alertes as $a): ?>
-        <li><a href="/admin/produits/<?= (int) $a['id_produit'] ?>"><?= e($a['nom']) ?></a> : <?= (int) $a['stock'] ?> en stock</li>
+        <li><a href="/admin/produits/<?= (int) $a['id_produit'] ?>"><?= e($a['produit']) ?></a> : <?= (int) $a['stock'] ?> en stock, à commander : <?= (int) $a['quantite_a_commander'] ?></li>
       <?php endforeach; ?>
     </ul>
   </details>
