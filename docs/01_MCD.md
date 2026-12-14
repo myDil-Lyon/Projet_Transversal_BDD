@@ -5,7 +5,7 @@
 Les règles de gestion décrivent le fonctionnement de la boutique. Elles justifient chaque entité, chaque association et chaque cardinalité du MCD.
 
 ### Utilisateurs
-- **RG1**. Un utilisateur est soit un **administrateur**, soit un **client**.
+- **RG1**. Un utilisateur est soit un **administrateur**, soit un **client**, soit un **fournisseur**.
 - **RG2**. Un utilisateur s'identifie par une adresse e-mail **unique**. Son mot de passe n'est enregistré que sous forme d'empreinte (hachage).
 
 ### Catalogue
@@ -28,15 +28,25 @@ Les règles de gestion décrivent le fonctionnement de la boutique. Elles justif
 - **RG15**. Chaque commande donne lieu à **une** livraison. L'adresse est saisie à la commande et conservée avec la livraison.
 - **RG16**. L'expédition et la livraison mettent à jour **en même temps** la commande et sa livraison.
 
+### Fournisseurs
+- **RG17**. Un fournisseur est un utilisateur qui gère **une seule** boutique. Un utilisateur gère **au plus une** boutique. Le nom d'une boutique est **unique**.
+- **RG18**. Un fournisseur peut s'inscrire en ligne, avec une justification : sa demande est `en_attente` jusqu'à ce que l'administrateur l'**approuve** ou la **refuse**.
+- **RG19**. Un compte créé par l'administrateur est approuvé d'office. Le fournisseur choisit son mot de passe grâce à une invitation valable **7 jours** et utilisable **une fois**. Seule l'empreinte du jeton est enregistrée.
+- **RG20**. Un produit est proposé par **au plus un** fournisseur (sinon, c'est un produit de Comptoir). Un fournisseur propose **zéro ou plusieurs** produits.
+- **RG21**. Seul un fournisseur **approuvé** ajoute des produits, et il ne voit et ne modifie que les siens.
+- **RG22**. Le produit d'un fournisseur n'est en vente qu'après **validation** par l'administrateur. Changer sa fiche ou son prix le renvoie en validation ; changer son stock, non.
+- **RG23**. Le refus d'un produit doit être **motivé**.
+
 ## 2. Diagramme
 
-> Les **identifiants** sont soulignés. Une cardinalité `(min,max)` se lit depuis l'entité qui la porte : « un UTILISATEUR passe (0,n) COMMANDE ».
+> Les **identifiants** sont soulignés. Une cardinalité `(min,max)` se lit depuis l'entité qui la porte : « un UTILISATEUR passe (0,n) COMMANDE ». La mention `(R)` signale un **identifiant relatif** : un FOURNISSEUR n'a pas d'identifiant propre, il est identifié par son UTILISATEUR.
 
 ```mermaid
 flowchart LR
     UTILISATEUR["<b>UTILISATEUR</b><br>―――――――――<br><u>id_utilisateur</u><br>nom<br>prenom<br>email<br>mot_de_passe_hash<br>role<br>actif<br>date_creation"]
     COMMANDE["<b>COMMANDE</b><br>―――――――――<br><u>id_commande</u><br>date_commande<br>statut<br>montant_total"]
-    PRODUIT["<b>PRODUIT</b><br>―――――――――<br><u>id_produit</u><br>nom<br>description<br>prix<br>stock<br>image_url<br>actif"]
+    PRODUIT["<b>PRODUIT</b><br>―――――――――<br><u>id_produit</u><br>nom<br>description<br>prix<br>stock<br>image_url<br>actif<br>validation<br>motif_refus"]
+    FOURNISSEUR["<b>FOURNISSEUR</b><br>―――――――――<br>nom_boutique<br>justification<br>statut<br>date_demande<br>jeton_invitation<br>invitation_expire"]
     CATEGORIE["<b>CATEGORIE</b><br>―――――――――<br><u>id_categorie</u><br>nom<br>description"]
     PAIEMENT["<b>PAIEMENT</b><br>―――――――――<br><u>id_paiement</u><br>montant<br>methode<br>statut<br>jeton_paiement<br>carte_4_derniers<br>titulaire<br>date_paiement"]
     LIVRAISON["<b>LIVRAISON</b><br>―――――――――<br><u>id_livraison</u><br>rue<br>code_postal<br>ville<br>transporteur<br>numero_suivi<br>statut<br>date_expedition<br>date_livraison"]
@@ -46,17 +56,21 @@ flowchart LR
     APPARTENIR(["APPARTENIR"])
     REGLER(["RÉGLER"])
     SUIVRE(["SUIVRE"])
+    ETRE(["ÊTRE"])
+    PROPOSER(["PROPOSER"])
 
     UTILISATEUR ---|"0,n"| PASSER ---|"1,1"| COMMANDE
     COMMANDE ---|"1,n"| CONTENIR ---|"0,n"| PRODUIT
     PRODUIT ---|"1,1"| APPARTENIR ---|"0,n"| CATEGORIE
     COMMANDE ---|"0,1"| REGLER ---|"1,1"| PAIEMENT
     COMMANDE ---|"1,1"| SUIVRE ---|"1,1"| LIVRAISON
+    UTILISATEUR ---|"0,1"| ETRE ---|"1,1 (R)"| FOURNISSEUR
+    FOURNISSEUR ---|"0,n"| PROPOSER ---|"0,1"| PRODUIT
 
     classDef entite fill:#eef4fb,stroke:#1f4e79,stroke-width:2px,color:#111;
     classDef assoc fill:#fff7e6,stroke:#b45309,stroke-width:1.5px,color:#111;
-    class UTILISATEUR,COMMANDE,PRODUIT,CATEGORIE,PAIEMENT,LIVRAISON entite;
-    class PASSER,CONTENIR,APPARTENIR,REGLER,SUIVRE assoc;
+    class UTILISATEUR,COMMANDE,PRODUIT,CATEGORIE,PAIEMENT,LIVRAISON,FOURNISSEUR entite;
+    class PASSER,CONTENIR,APPARTENIR,REGLER,SUIVRE,ETRE,PROPOSER assoc;
 ```
 
 ## 3. Justification des cardinalités
@@ -68,6 +82,8 @@ flowchart LR
 | APPARTENIR | Produit **(1,1)**, Catégorie **(0,n)** | Une catégorie peut exister sans produit (RG3). |
 | RÉGLER | Commande **(0,1)**, Paiement **(1,1)** | Une commande `en_attente` n'est pas encore payée (RG12). |
 | SUIVRE | Commande **(1,1)**, Livraison **(1,1)** | La livraison est créée en même temps que la commande (RG15). Les deux entités restent séparées : la commande est un acte commercial, la livraison un suivi logistique avec ses propres dates. |
+| ÊTRE | Utilisateur **(0,1)**, Fournisseur **(1,1)** | La plupart des utilisateurs ne sont pas fournisseurs ; une boutique a toujours un seul responsable (RG17). |
+| PROPOSER | Fournisseur **(0,n)**, Produit **(0,1)** | Une boutique peut n'avoir encore aucun produit ; un produit de Comptoir n'a pas de fournisseur (RG20). |
 
 ## 4. Pourquoi le prix apparaît deux fois
 

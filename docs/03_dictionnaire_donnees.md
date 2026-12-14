@@ -4,7 +4,7 @@
 
 **Légende :** **PK** clé primaire, **FK** clé étrangère, **UK** unique, **NN** NOT NULL, **AI** AUTO_INCREMENT, **DEF** valeur par défaut, **CK** contrainte CHECK.
 
-## 1. Les 7 tables
+## 1. Les 8 tables
 
 ### `utilisateurs`
 
@@ -15,9 +15,21 @@
 | prenom | VARCHAR(100) | NN | Prénom |
 | email | VARCHAR(255) | NN, UK | Identifiant de connexion, en minuscules |
 | mot_de_passe_hash | VARCHAR(255) | NN | Empreinte bcrypt (`password_hash` en PHP), jamais le mot de passe |
-| role | ENUM('admin','client') | NN, DEF 'client' | Rôle applicatif |
+| role | ENUM('admin','client','fournisseur') | NN, DEF 'client' | Rôle applicatif |
 | actif | BOOLEAN | NN, DEF TRUE | FALSE : le compte ne peut plus se connecter ni commander |
 | date_creation | DATETIME | NN, DEF maintenant | Date d'inscription |
+
+### `fournisseurs`
+
+| Colonne | Type | Contraintes | Description |
+|---|---|---|---|
+| id_utilisateur | INT UNSIGNED | PK, FK (CASCADE) | Compte du fournisseur (une boutique par compte) |
+| nom_boutique | VARCHAR(150) | NN, UK | Nom affiché sur les produits |
+| justification | VARCHAR(1000) | | Saisie à l'inscription en ligne |
+| statut | ENUM('en_attente','approuve','refuse') | NN, DEF 'en_attente' | Décision de l'administrateur |
+| date_demande | DATETIME | NN, DEF maintenant | Date de la demande |
+| jeton_invitation | CHAR(64) | UK | **Empreinte SHA-256** du lien d'invitation |
+| invitation_expire | DATETIME | | Fin de validité du lien (7 jours) |
 
 ### `categories`
 
@@ -39,6 +51,9 @@
 | stock | INT | NN, DEF 0, CK ≥ 0 | Quantité disponible |
 | image_url | VARCHAR(255) | | Chemin d'image imposé (facultatif) |
 | actif | BOOLEAN | NN, DEF TRUE | FALSE : retiré de la vente |
+| id_fournisseur | INT UNSIGNED | FK (RESTRICT) | Boutique qui propose le produit ; vide : produit de Comptoir |
+| validation | ENUM('en_attente','valide','refuse') | NN, DEF 'valide' | Seul un produit `valide` est en vente |
+| motif_refus | VARCHAR(255) | | Raison donnée par l'administrateur |
 
 ### `commandes`
 
@@ -88,15 +103,16 @@
 | date_expedition | DATETIME | | |
 | date_livraison | DATETIME | | |
 
-## 2. Les 5 vues
+## 2. Les 6 vues
 
 | Vue | Contenu | Qui la lit |
 |---|---|---|
-| `v_catalogue` | Produits en vente avec le nom de leur catégorie | client |
-| `v_categories` | Catégories avec leur nombre de produits en vente | client, admin |
+| `v_catalogue` | Produits en vente et validés, avec leur catégorie et leur boutique | client |
+| `v_categories` | Catégories avec leur nombre de produits en vente | client, admin, fournisseur |
 | `v_commandes` | Commandes avec nom du client, adresse et suivi (livraison « annulee » si la commande l'est) | admin (et `mesCommandes`, `exporterCommandesCSV`) |
 | `v_details_commandes` | Lignes avec nom du produit, prix payé et sous-total | admin (et `detailCommande`, export) |
 | `v_paiements_securises` | Paiements **masqués** : ni jeton, ni titulaire, carte réduite à `**** **** **** 4242` | admin |
+| `v_fournisseurs` | Boutiques avec leur contact et leur statut, sans mot de passe ni jeton | admin |
 
 ## 3. Fonction, procédures et curseurs
 
@@ -113,6 +129,16 @@
 | `confirmerLivraison` | Commande et livraison passent à « livrée » | admin |
 | `inscrireUtilisateur` | Crée un compte client | client |
 | `obtenirUtilisateurParEmail` | Renvoie le compte et l'empreinte du mot de passe | client |
+| `inscrireFournisseur` | Crée un compte et une demande de boutique | client |
+| `activerInvitation` | L'invité choisit son mot de passe, une seule fois | client |
+| `modifierProfil`, `modifierMotDePasse` | Paramètres du compte | client |
+| `creerCompteFournisseur` | Partie commune à l'inscription et à l'invitation | autres procédures |
+| `inviterFournisseur`, `renouvelerInvitation` | Crée un compte approuvé et son invitation | admin |
+| `deciderFournisseur` | Approuve ou refuse une demande | admin |
+| `validerProduit` | Accepte un produit, ou le refuse avec un motif | admin |
+| `maBoutique`, `renommerBoutique` | Lit ou renomme sa boutique | fournisseur |
+| `produitsFournisseur` | Liste ses produits | fournisseur |
+| `ajouterProduitFournisseur`, `modifierProduitFournisseur` | Propose ou modifie un de ses produits | fournisseur |
 | `exporterCommandesCSV` | Produit le CSV des commandes d'une période | admin |
 | `afficherProduitsCategorie` (**curseur**) | Prépare l'affichage des produits d'une catégorie | client |
 | `alerteStockFaible` (**curseur**, bonus) | Liste les produits à réapprovisionner | admin |
@@ -123,7 +149,7 @@ Le détail de chaque routine (paramètres, erreurs, droits) est dans [Dictionnai
 
 | Trigger | Moment | Rôle |
 |---|---|---|
-| `trg_details_before_insert` | avant l'ajout d'une ligne | Vérifie que le produit est en vente et que le stock suffit (ligne verrouillée), puis recopie le prix |
+| `trg_details_before_insert` | avant l'ajout d'une ligne | Vérifie que le produit est en vente, validé, et que le stock suffit (ligne verrouillée), puis recopie le prix |
 | `trg_details_after_insert` | après l'ajout d'une ligne | **Met à jour le stock** et le montant de la commande |
 | `trg_commandes_after_update` | après une modification de commande | Si elle est annulée : remet le stock et marque le paiement remboursé |
 
@@ -131,6 +157,7 @@ Le détail de chaque routine (paramètres, erreurs, droits) est dans [Dictionnai
 
 | Rôle MySQL | Compte | Peut | Ne peut pas |
 |---|---|---|---|
-| `role_client` | `app_client` | Lire `v_catalogue` et `v_categories` ; exécuter 8 procédures | Lire ou modifier **une seule table** |
-| `role_admin` | `app_admin` | Lire, ajouter, modifier les produits ; lire les catégories et les vues ; exécuter 5 procédures | Supprimer un produit (`REVOKE`), lire les comptes et les paiements bruts, modifier une commande à la main |
+| `role_client` | `app_client` | Lire `v_catalogue` et `v_categories` ; exécuter 12 procédures | Lire ou modifier **une seule table** |
+| `role_admin` | `app_admin` | Lire, ajouter, modifier les produits ; lire les catégories et les vues ; exécuter 9 procédures | Supprimer un produit (`REVOKE`), lire les comptes et les paiements bruts, modifier une commande à la main |
+| `role_fournisseur` | `app_fournisseur` | Lire `v_categories` ; exécuter 5 procédures sur sa boutique | Lire une table, voir les produits des autres, valider un produit |
 | `role_backup` | `ecommerce_backup` | Lire la base pour `mysqldump` | Écrire |
