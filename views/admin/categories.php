@@ -10,7 +10,7 @@
             <?= champ_csrf() ?>
             <input type="text" name="nom" value="<?= e($c->nom()) ?>" required maxlength="100" aria-label="Nom">
             <input type="text" name="description" value="<?= e($c->description()) ?>" maxlength="500" aria-label="Description" class="large">
-            <span class="aide"><?= $c->nbProduits() ?> produits</span>
+            <span class="aide"><?= pluriel($c->nbProduits(), 'produit') ?></span>
             <button class="bouton bouton--secondaire" type="submit">Enregistrer</button>
           </form>
         </td>

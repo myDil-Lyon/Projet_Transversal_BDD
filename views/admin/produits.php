@@ -25,4 +25,4 @@
     <?php endforeach; ?>
   </tbody>
 </table>
-<p class="aide"><?= count($produits) ?> produits</p>
+<p class="aide"><?= pluriel(count($produits), 'produit') ?></p>

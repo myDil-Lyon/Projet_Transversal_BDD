@@ -7,7 +7,8 @@
     <?php foreach ($avis as $a): ?>
       <tr>
         <td><?= date_fr($a->dateAvis()) ?></td>
-        <td><a href="/produit/<?= (int) $a->idProduit() ?>#avis"><?= e($a->produit()) ?></a></td>
+        <td><?php if ($a->produitEnVente()): ?><a href="/produit/<?= (int) $a->idProduit() ?>#avis"><?= e($a->produit()) ?></a>
+          <?php else: ?><?= e($a->produit()) ?><br><span class="aide">N'est plus en vente</span><?php endif; ?></td>
         <td class="masque-mobile"><?= e($a->auteur()) ?></td>
         <td class="note"><?= etoiles($a->note()) ?></td>
         <td><?= e($a->commentaire() ?? '') ?></td>

@@ -7,7 +7,7 @@
       <a href="/categorie/<?= (int) $c['id_categorie'] ?>">
         <span class="liste-categories__nom"><?= e($c['nom']) ?></span>
         <span class="liste-categories__desc"><?= e($c['description']) ?></span>
-        <span class="liste-categories__nb"><?= (int) $c['nb_produits'] ?> produits</span>
+        <span class="liste-categories__nb"><?= pluriel((int) $c['nb_produits'], 'produit') ?></span>
       </a>
     </li>
   <?php endforeach; ?>

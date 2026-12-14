@@ -22,7 +22,7 @@
     <?php endforeach; ?>
   </section>
   <section class="carte">
-    <h2>Stock critique (moins de 5)</h2>
+    <h2>Ruptures et stock faible (moins de 10)</h2>
     <?php if (!$alertes): ?><p class="vide">Aucune alerte.</p><?php endif; ?>
     <?php foreach ($alertes as $a): ?>
       <p><a href="/admin/produits/<?= (int) $a['id_produit'] ?>"><?= e($a['produit']) ?></a> :

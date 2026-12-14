@@ -118,3 +118,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   .tableau td:last-child { white-space: nowrap; }
   .outils input[type="search"] { width: 100%; }
 }
+
+/* fondu du voile derrière le panier */
+.voile { opacity: 0; transition: opacity .25s; }
+.voile.visible { opacity: 1; }

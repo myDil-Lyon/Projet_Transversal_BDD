@@ -54,13 +54,13 @@ if (!function_exists('icone')) {
         return null;
     }
 
-    /** Icône et teinte associées à une catégorie (par identifiant). */
+    /** Icône associée à une catégorie (par identifiant). */
     function style_categorie(int $id): array
     {
         $styles = [
             1 => 'telephone', 2 => 'ordinateur', 3 => 'casque', 4 => 'lave_linge', 5 => 'canape',
             6 => 'chemise', 7 => 'robe', 8 => 'ballon', 9 => 'eclat', 10 => 'livre',
         ];
-        return ['icone' => $styles[$id] ?? 'boite', 'teinte' => 't' . ((($id - 1) % 10) + 1)];
+        return ['icone' => $styles[$id] ?? 'boite'];
     }
 }

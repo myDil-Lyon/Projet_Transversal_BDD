@@ -12,8 +12,9 @@
       <tbody>
         <?php foreach ($lignes as $l): ?>
           <tr>
-            <td><a href="/produit/<?= $l->idProduit() ?>"><?= e($l->produit()) ?></a>
-              <?php if ($livree): ?><br><a class="aide" href="/produit/<?= $l->idProduit() ?>#avis">Donner mon avis</a><?php endif; ?></td>
+            <td><?php if (isset($enVente[$l->idProduit()])): ?><a href="/produit/<?= $l->idProduit() ?>"><?= e($l->produit()) ?></a>
+              <?php if ($livree): ?><br><a class="aide" href="/produit/<?= $l->idProduit() ?>#avis">Donner mon avis</a><?php endif; ?>
+              <?php else: ?><?= e($l->produit()) ?><br><span class="aide">N'est plus en vente</span><?php endif; ?></td>
             <td class="nombre"><?= euros($l->prixUnitaire()) ?></td>
             <td class="nombre"><?= $l->quantite() ?></td>
             <td class="nombre"><?= euros($l->sousTotal()) ?></td>

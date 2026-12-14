@@ -14,6 +14,10 @@
 'use strict';
 
 const CLE_PANIER = 'comptoir.panier';
+// mêmes limites que src/Models/Panier.php
+const MAX_LIGNES = 50;
+const MAX_QUANTITE = 99;
+const maximum = (stock) => Math.min(stock, MAX_QUANTITE);
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
@@ -24,7 +28,10 @@ const Panier = {
     try {
       const brut = JSON.parse(localStorage.getItem(CLE_PANIER) || '{}');
       // ne garde que les lignes valides
-      return Object.fromEntries(Object.entries(brut).filter(([, l]) => l && l.quantite > 0 && l.prix >= 0));
+      return Object.fromEntries(Object.entries(brut)
+        .filter(([, l]) => l && l.quantite > 0 && l.prix >= 0)
+        .slice(0, MAX_LIGNES)
+        .map(([id, l]) => [id, { ...l, quantite: Math.min(l.quantite, MAX_QUANTITE) }]));
     } catch {
       return {};
     }
@@ -36,7 +43,8 @@ const Panier = {
   ajouter(produit) {
     const panier = this.lire();
     const ligne = panier[produit.id] || { ...produit, quantite: 0 };
-    if (ligne.quantite >= produit.stock) return false;
+    if (ligne.quantite >= maximum(produit.stock)) return false;
+    if (!panier[produit.id] && Object.keys(panier).length >= MAX_LIGNES) return false;
     ligne.quantite += 1;
     ligne.stock = produit.stock;
     ligne.prix = produit.prix;
@@ -49,7 +57,7 @@ const Panier = {
     const panier = this.lire();
     const ligne = panier[id];
     if (!ligne) return;
-    ligne.quantite = Math.min(ligne.stock, ligne.quantite + delta);
+    ligne.quantite = Math.min(maximum(ligne.stock), ligne.quantite + delta);
     if (ligne.quantite <= 0) delete panier[id];
     this.ecrire(panier);
   },
@@ -82,7 +90,9 @@ const tiroir = $('#panier');
 const voile = $('[data-voile]');
 const boutonOuvrir = $('[data-ouvrir-panier]');
 
+let minuterieVoile;
 function ouvrirPanier() {
+  clearTimeout(minuterieVoile);   // réouverture pendant le fondu de fermeture
   voile.hidden = false;
   requestAnimationFrame(() => voile.classList.add('visible'));
   tiroir.classList.add('ouvert');
@@ -98,7 +108,7 @@ function fermerPanier() {
   tiroir.setAttribute('aria-hidden', 'true');
   boutonOuvrir.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('tiroir-ouvert');
-  setTimeout(() => { voile.hidden = true; }, 250);
+  minuterieVoile = setTimeout(() => { voile.hidden = true; }, 250);
   boutonOuvrir.focus();
 }
 
@@ -118,7 +128,6 @@ function afficherPanier() {
   if (lignes.length === 0) {
     corps.innerHTML = `
       <div class="panier-vide">
-        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 8H6"/></svg>
         <p>Votre panier est vide.</p>
       </div>`;
     pied.hidden = true;
@@ -141,7 +150,7 @@ function afficherPanier() {
         <div class="quantite">
           <button type="button" data-moins="${l.id}" aria-label="Retirer un ${echapper(l.nom)}">−</button>
           <output aria-label="Quantité">${l.quantite}</output>
-          <button type="button" data-plus="${l.id}" aria-label="Ajouter un ${echapper(l.nom)}" ${l.quantite >= l.stock ? 'disabled' : ''}>+</button>
+          <button type="button" data-plus="${l.id}" aria-label="Ajouter un ${echapper(l.nom)}" ${l.quantite >= maximum(l.stock) ? 'disabled' : ''}>+</button>
         </div>
         <button type="button" class="lien-retirer" data-retirer="${l.id}">Retirer</button>
       </div>
@@ -192,7 +201,10 @@ $$('[data-ajouter]').forEach((bouton) => {
       void pastille.offsetWidth;   // relance l'animation
       pastille.classList.add('rebond');
     } else {
-      notifier(`Stock maximum atteint pour « ${produit.nom} »`);
+      // produit absent du panier : c'est la limite de lignes qui a refusé l'ajout
+      notifier(Panier.lire()[produit.id]
+        ? `Quantité maximale atteinte pour « ${produit.nom} »`
+        : `Panier complet : ${MAX_LIGNES} produits différents au maximum`);
     }
   });
 });
@@ -239,7 +251,8 @@ if (grille) {
 // ------------------------------------- 5. Formulaires : un seul envoi à la fois
 // Évite une commande ou un paiement en double si on clique deux fois.
 $$('form[method="post"]').forEach((form) => {
-  form.addEventListener('submit', () => {
+  form.addEventListener('submit', (ev) => {
+    if (ev.defaultPrevented) return;   // envoi refusé dans la boîte de confirmation
     // désactivé après l'envoi pour ne pas bloquer la soumission elle-même
     setTimeout(() => $$('button[type="submit"]', form).forEach((b) => { b.disabled = true; }), 0);
   });

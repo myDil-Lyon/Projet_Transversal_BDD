@@ -5,7 +5,7 @@
   <tbody>
     <?php foreach ($credits as $id => $c): ?>
       <tr>
-        <td><a href="/produit/<?= (int) $id ?>"><?= e($noms[(int) $id] ?? 'Produit ' . (int) $id) ?></a></td>
+        <td><?php if (isset($noms[(int) $id])): ?><a href="/produit/<?= (int) $id ?>"><?= e($noms[(int) $id]) ?></a><?php else: ?>Produit <?= (int) $id ?><?php endif; ?></td>
         <td><a href="<?= e($c['page']) ?>" rel="noopener" target="_blank"><?= e(preg_replace('/^File:/', '', $c['titre'])) ?></a></td>
         <td><?= e($c['auteur']) ?></td>
         <td><?= e($c['licence']) ?></td>

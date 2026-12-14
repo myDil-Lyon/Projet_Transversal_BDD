@@ -30,7 +30,7 @@ $classesDispo = ['En stock' => 'ok', 'Stock faible' => 'faible', 'Rupture' => 'r
           <option value="prix-desc">Prix décroissant</option>
         </select>
       </label>
-      <span class="outils__compte" data-compte aria-live="polite"><?= count($produits) ?> produits</span>
+      <span class="outils__compte" data-compte aria-live="polite"><?= pluriel(count($produits), 'produit') ?></span>
     </div>
 
     <div class="grille-produits" data-grille>
