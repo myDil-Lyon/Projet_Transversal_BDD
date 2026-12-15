@@ -31,18 +31,62 @@ final class Courrier
         }
     }
 
+    /**
+     * Message MIME : une version texte (secours) et une version HTML avec le logo
+     * intégré au message (les messageries n'affichent pas les SVG ni les images distantes).
+     */
     private static function message(string $de, string $a, string $sujet, string $texte): string
     {
+        $limite = 'comptoir-' . bin2hex(random_bytes(8));
+        $logo = @file_get_contents(dirname(__DIR__, 2) . '/public/img/logo-mail.png');
         $entetes = [
             'Date: ' . date(DATE_RFC2822),
             "From: Comptoir <{$de}>",
             "To: <{$a}>",
             'Subject: =?UTF-8?B?' . base64_encode($sujet) . '?=',
             'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
+            "Content-Type: multipart/related; boundary=\"{$limite}\"",
         ];
-        return implode("\r\n", $entetes) . "\r\n\r\n" . chunk_split(base64_encode($texte));
+        $corps = "--{$limite}\r\n" . self::alternative($texte, $logo !== false);
+        $fin = '';
+        if ($logo !== false) {
+            $fin = "--{$limite}\r\nContent-Type: image/png; name=\"logo.png\"\r\nContent-Transfer-Encoding: base64\r\n"
+                . "Content-ID: <logo@comptoir>\r\nContent-Disposition: inline; filename=\"logo.png\"\r\n\r\n"
+                . chunk_split(base64_encode($logo));
+        }
+        return implode("\r\n", $entetes) . "\r\n\r\n" . $corps . $fin . "--{$limite}--\r\n";
+    }
+
+    private static function alternative(string $texte, bool $avecLogo): string
+    {
+        $limite = 'alt-' . bin2hex(random_bytes(8));
+        return "Content-Type: multipart/alternative; boundary=\"{$limite}\"\r\n\r\n"
+            . "--{$limite}\r\n" . self::partie('text/plain; charset=UTF-8', $texte)
+            . "--{$limite}\r\n" . self::partie('text/html; charset=UTF-8', self::html($texte, $avecLogo))
+            . "--{$limite}--\r\n";
+    }
+
+    private static function partie(string $type, string $contenu): string
+    {
+        return "Content-Type: {$type}\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($contenu));
+    }
+
+    /** Le texte est échappé, puis les adresses web deviennent des liens. */
+    private static function html(string $texte, bool $avecLogo): string
+    {
+        $corps = htmlspecialchars($texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $corps = preg_replace('~(https?://[^\s<]+)~', '<a href="$1" style="color:#1d4ed8">$1</a>', $corps) ?? $corps;
+        $logo = $avecLogo
+            ? '<img src="cid:logo@comptoir" alt="Comptoir" width="190" height="49" style="display:block;border:0">'
+            : '<strong style="font-size:22px;color:#0f1f4d">Comptoir</strong>';
+        return '<!DOCTYPE html><html lang="fr"><body style="margin:0;padding:24px;background:#edf3fd;font-family:Arial,Helvetica,sans-serif;color:#14213d">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+            . '<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:10px;border:1px solid #cfdcf2">'
+            . '<tr><td style="padding:22px 28px;border-bottom:1px solid #cfdcf2">' . $logo . '</td></tr>'
+            . '<tr><td style="padding:26px 28px;font-size:15px;line-height:1.6">' . nl2br($corps, false) . '</td></tr>'
+            . '<tr><td style="padding:16px 28px;background:#e6eefb;border-radius:0 0 10px 10px;font-size:12px;color:#54627b">'
+            . 'Comptoir · message automatique, merci de ne pas y répondre.</td></tr>'
+            . '</table></td></tr></table></body></html>';
     }
 
     private static function dialoguer(string $hote, string $de, string $a, string $message): void
