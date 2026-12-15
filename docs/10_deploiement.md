@@ -50,6 +50,13 @@ Le serveur fait tourner les mêmes scripts SQL et le même code PHP que le PC de
 | Ports 3306, 3307 et 8081 depuis Internet | fermés |
 | Sauvegarde lancée à la main | fichier créé et contrôlé |
 
+## Mise à niveau, relances et sauvegarde hors serveur (15/12/2026)
+
+- **Mise à niveau de la base** : `database/migrations/001_securite_justificatifs.sh` (sauvegarde automatique, données conservées). Elle a été appliquée au serveur ; les fichiers du site ont été copiés avec `git archive`, puis le conteneur web a été reconstruit.
+- **Relances** : cron à 9 h, `docker exec ecommerce-web php /var/www/html/scripts/relances.php`, avec le compte `app_notifications` (variables `DB_NOTIFICATIONS_USER` et `DB_NOTIFICATIONS_PASSWORD` du `.env`). Les réglages SMTP du `.env` servent à l'envoi.
+- **Sauvegarde hors serveur** : GitHub Actions, voir [12_securite_procedures_et_sauvegarde.md](12_securite_procedures_et_sauvegarde.md).
+- Le fichier `.env` du serveur doit rester **lisible par le conteneur web** (droits 644) : avec 600, Apache ne peut plus le lire et le site affiche des avertissements.
+
 ## Limites
 
 - Le nom `88-96-61-243.sslip.io` vient d'un service gratuit qui pointe sur l'adresse du serveur : un vrai nom de domaine serait préférable.

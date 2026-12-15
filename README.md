@@ -61,7 +61,7 @@ Ces mots de passe ne valent qu'en local (`localhost:8080`), pas sur le site en l
 
 | Visiteur | Client | Fournisseur | Administrateur |
 |---|---|---|---|
-| Catalogue par catégorie, filtre et tri, fiche produit, panier, inscription, connexion, demande de boutique | Commande avec adresse de livraison, paiement simulé, suivi, annulation | Ajout et modification de ses produits, soumis à validation | Ajout et modification de produits, retrait de la vente, alerte de stock, commandes, expédition, livraison, export CSV, invitation des fournisseurs, validation des boutiques et des produits |
+| Catalogue par catégorie, filtre et tri, fiche produit, panier, inscription, connexion, demande de boutique | Commande avec adresse de livraison, paiement simulé, suivi, annulation | Dépôt de ses pièces justificatives, ajout et modification de ses produits, soumis à validation | Ajout et modification de produits, retrait de la vente, alerte de stock, commandes, expédition, livraison, export CSV, invitation des fournisseurs, validation des boutiques et des produits, consultation des pièces, journal d'audit |
 
 Tous les comptes modifient leurs informations et leur mot de passe sur la page Paramètres. Détails du rôle fournisseur : [docs/11_fournisseurs.md](docs/11_fournisseurs.md).
 
@@ -70,13 +70,13 @@ Tous les comptes modifient leurs informations et leur mot de passe sur la page P
 ```
 database/           Scripts SQL, exécutés dans l'ordre
   00_database.sql     création de la base (utf8mb4)
-  01_schema.sql       8 tables, clés étrangères, contraintes CHECK
+  01_schema.sql       12 tables (8 métier, 4 techniques), clés étrangères, contraintes CHECK
   02_functions.sql    totalCommande
-  03_procedures.sql   25 procédures : produit, commande, paiement, livraison, comptes, fournisseurs, export CSV
-  04_triggers.sql     3 triggers : contrôle du stock, mise à jour du stock, annulation
+  03_procedures.sql   35 procédures : produit, commande, paiement, livraison, comptes, fournisseurs, justificatifs, export CSV
+  04_triggers.sql     7 triggers : contrôle du stock, mise à jour du stock, annulation, 4 d'audit
   05_cursors.sql      afficherProduitsCategorie, alerteStockFaible
-  06_views.sql        6 vues (dont les paiements masqués)
-  07_roles_grants.sql rôles admin / client / fournisseur / backup, GRANT et REVOKE
+  06_views.sql        8 vues (dont les paiements masqués et le journal d'audit)
+  07_roles_grants.sql rôles admin / client / fournisseur / backup / notifications, GRANT et REVOKE
   08_seed.sql         10 catégories, 100 produits, comptes et commandes de démonstration
   tests/              scénarios de test SQL (règles et privilèges)
 docker/php/         image PHP-Apache
@@ -97,11 +97,11 @@ docs/               conception, explication du code, captures, tests, soutenance
 | 2-3. Modélisation et création | `01_schema.sql` : utilisateurs, fournisseurs, categories, produits, commandes, details_commandes, paiements, livraisons |
 | 4. Procédures et fonction | `ajouterProduit`, `passerCommande` (transaction, panier JSON), `totalCommande`, et les procédures du paiement, de la livraison et des comptes |
 | 5. Trigger | mise à jour du stock à la commande, contrôle du stock avec verrou, remise en stock à l'annulation |
-| 6. Curseur | `afficherProduitsCategorie`, et `alerteStockFaible` en bonus |
+| 6. Curseur | `afficherProduitsCategorie`, `alerteStockFaible` et `relancerDossiersIncomplets` (relance par e-mail des dossiers fournisseurs incomplets) |
 | 7. Rôles et privilèges | `role_admin`, `role_client`, `role_fournisseur`, `role_backup`, GRANT et REVOKE |
-| 8. Sécurité | aucun accès des clients ni des fournisseurs aux tables, vue `v_paiements_securises`, requêtes préparées, mots de passe hachés, jeton CSRF |
+| 8. Sécurité | aucun accès des clients ni des fournisseurs aux tables, vue `v_paiements_securises`, requêtes préparées, mots de passe hachés, jeton CSRF, pièces justificatives obligatoires, journal d'audit, blocage après 5 échecs de connexion, index (`docs/12_securite_procedures_et_sauvegarde.md`) |
 | 9. Export CSV | `exporterCommandesCSV`, bouton dans l'administration |
-| 10. Sauvegardes | `scripts/backup.sh` lancé par cron |
+| 10. Sauvegardes | `scripts/backup.sh` lancé par cron, et copie chiffrée hors serveur par un agent Python sur GitHub Actions (`scripts/sauvegarde_github.py`) |
 | 11. Front-end | PHP (MVC, orienté objet), HTML, CSS, JavaScript |
 | 12. Tests et déploiement | `database/tests/`, `docs/09_tests.md` ; déploiement : `compose.prod.yml`, `docs/10_deploiement.md` |
 

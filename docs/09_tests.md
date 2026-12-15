@@ -302,6 +302,26 @@ ERROR 1370 (42000) at line 17: execute command denied to user 'app_client'@'%' f
 ERROR 1370 (42000) at line 18: execute command denied to user 'app_client'@'%' for routine 'ecommerce.exporterCommandesCSV'
 ```
 
+### Sécurité renforcée (15/12/2026)
+
+Base neuve + site local de test, comptes de démonstration.
+
+| Vérification | Résultat |
+|---|---|
+| 5 mauvais mots de passe puis le bon | « Trop de tentatives de connexion. Réessayez dans 15 minute(s). » |
+| Dépôt d'un faux PNG (texte renommé) | refusé : « seuls les PDF, PNG et JPEG sont acceptés » |
+| Dépôt d'un fichier de 2,2 Mo | refusé : « le fichier dépasse 2 Mo » |
+| Envoi sans fichier | refusé : « Choisissez au moins un fichier » |
+| Dépôt d'un PNG valide | « Dossier complet » ; le bandeau disparaît |
+| Approuver un dossier incomplet | refusé par la base |
+| Curseur de relance (délai 0, puis 3) | 1 relance créée, 2 e-mails envoyés dans Mailpit, aucun doublon au second passage |
+| Page de pièce ou journal sans être administrateur | redirection vers la connexion (visiteur), 403 (fournisseur) |
+| Ouverture d'une pièce | journalisée `justificatif_consulte`, en-têtes `nosniff` et CSP `sandbox` |
+| Droits du compte client sur journal, pièces, notifications | refusés (`test_privileges.sql`) |
+| Migration d'une ancienne base | 12 tables, 37 routines, 7 triggers, 8 vues ; données conservées ; 2e passage : « Déjà migrée » |
+| Agent de sauvegarde : aller-retour chiffré | identique ; mauvaise phrase, fichier altéré, dump tronqué, clé d'hôte inconnue : refusés |
+| Index `idx_commandes_statut` sur 300 000 lignes | 63,6 ms → 0,08 ms |
+
 ### Sauvegarde (étape 10)
 
 `DOCKER_CONTAINER=ecommerce-db ./scripts/backup.sh`

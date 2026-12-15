@@ -15,7 +15,8 @@ Les commandes restent gérées par l'administrateur (paiement, expédition, livr
 
 ## Dans la base
 
-- Table `fournisseurs` (une ligne par compte fournisseur) ; la base compte 8 tables.
+- Table `fournisseurs` (une ligne par compte fournisseur) ; la base compte 12 tables.
+- Table `justificatifs` : un Kbis et une pièce d'identité par fournisseur (PDF, PNG ou JPEG, 2 Mo). Tant que le dossier est incomplet, l'administrateur ne peut pas approuver la boutique, et un e-mail de relance est envoyé chaque jour au fournisseur (curseur `relancerDossiersIncomplets`). Le fournisseur dépose ses pièces sur `/fournisseur/dossier` ; l'administrateur les ouvre depuis la page Fournisseurs. Détail : [12_securite_procedures_et_sauvegarde.md](12_securite_procedures_et_sauvegarde.md).
 - `produits` : `id_fournisseur` (vide pour un produit de Comptoir), `validation`, `motif_refus`.
 - Un produit non validé est absent de `v_catalogue` et le trigger `trg_details_before_insert` empêche de le commander.
 - Vue `v_fournisseurs` pour l'administrateur : ni mot de passe ni jeton.

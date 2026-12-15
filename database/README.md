@@ -9,13 +9,13 @@ Au **premier démarrage** de MySQL (base vide), Docker exécute les fichiers `.s
 | Script | Rôle | Contenu |
 |---|---|---|
 | [00_database.sql](00_database.sql) | Créer la base | base `ecommerce` |
-| [01_schema.sql](01_schema.sql) | Créer les tables | 8 tables |
-| [02_functions.sql](02_functions.sql) | Calculer | 1 fonction |
-| [03_procedures.sql](03_procedures.sql) | Agir sur les données | 25 procédures |
-| [04_triggers.sql](04_triggers.sql) | Réagir automatiquement | 3 triggers |
-| [05_cursors.sql](05_cursors.sql) | Parcourir ligne par ligne | 2 procédures à curseur |
-| [06_views.sql](06_views.sql) | Montrer une partie des données | 6 vues |
-| [07_roles_grants.sql](07_roles_grants.sql) | Protéger | 4 rôles, 4 comptes MySQL |
+| [01_schema.sql](01_schema.sql) | Créer les tables | 12 tables (8 métier, 4 techniques) |
+| [02_functions.sql](02_functions.sql) | Calculer | 2 fonctions |
+| [03_procedures.sql](03_procedures.sql) | Agir sur les données | 35 procédures |
+| [04_triggers.sql](04_triggers.sql) | Réagir automatiquement | 7 triggers |
+| [05_cursors.sql](05_cursors.sql) | Parcourir ligne par ligne | 3 procédures à curseur |
+| [06_views.sql](06_views.sql) | Montrer une partie des données | 8 vues |
+| [07_roles_grants.sql](07_roles_grants.sql) | Protéger | 5 rôles, 5 comptes MySQL |
 | [08_seed.sql](08_seed.sql) | Remplir pour la démonstration | catégories, produits, comptes, commandes |
 
 Si la base existe déjà, **modifier un script ne change rien**. Pour repartir de zéro en local : `docker compose down -v` puis `docker compose up -d`. Attention, `-v` **efface toutes les données**. Ne jamais le faire sur le serveur.
@@ -125,6 +125,7 @@ Un curseur lit le résultat d'une requête **une ligne à la fois**. Le schéma 
 | Procédure | Ce qu'elle fait |
 |---|---|
 | `afficherProduitsCategorie` | prépare l'affichage d'une catégorie : rang, prix formaté, « En stock », « Stock faible » (moins de 10) ou « Rupture » |
+| `relancerDossiersIncomplets` | crée une notification pour chaque fournisseur à qui il manque une pièce justificative (une relance par délai), met à jour `derniere_relance` et journalise ; le script `scripts/relances.php` envoie ensuite les e-mails |
 | `alerteStockFaible` | liste les produits sous un seuil, niveau `CRITIQUE` ou `FAIBLE`, et la quantité à commander pour remonter à 3 fois le seuil |
 
 Les résultats passent par une **table temporaire**, visible seulement par la connexion en cours et supprimée à la fin.
@@ -140,7 +141,9 @@ Une vue est une requête enregistrée qu'on lit comme une table. Elle permet de 
 | `v_commandes` | commande, nom du client, suivi, adresse | le reste du compte client |
 | `v_details_commandes` | lignes avec le nom du produit et le sous-total | |
 | `v_paiements_securises` | montant, méthode, `**** **** **** 4242` | le jeton et le titulaire |
-| `v_fournisseurs` | boutique, contact, statut | le mot de passe et le jeton d'invitation |
+| `v_fournisseurs` | boutique, contact, statut, pièces manquantes | le mot de passe et le jeton d'invitation |
+| `v_justificatifs` | type, nom, taille, empreinte, date | le contenu du fichier |
+| `v_journal_audit` | qui, quoi, quand | (lecture seule) |
 
 ## 07_roles_grants.sql : les droits
 
@@ -149,19 +152,38 @@ Principe du **moindre privilège** : chaque compte ne reçoit que le nécessaire
 | Rôle | Compte MySQL | Droits |
 |---|---|---|
 | `role_client` | `app_client` | lit le catalogue et appelle des procédures ; **aucune table** |
-| `role_fournisseur` | `app_fournisseur` | lit les catégories et appelle 5 procédures sur sa boutique |
+| `role_fournisseur` | `app_fournisseur` | lit les catégories et appelle 7 procédures : sa boutique et le dépôt de ses pièces |
 | `role_admin` | `app_admin` | gère les produits, lit commandes, paiements masqués et fournisseurs ; ni mots de passe ni paiements bruts |
 | `role_backup` | `ecommerce_backup` | lecture seule, pour la sauvegarde |
+| `role_notifications` | `app_notifications` | exécute 3 procédures (relances et file d'envoi) ; utilisé seulement par `scripts/relances.php` |
 
 - **`GRANT`** donne un droit, **`REVOKE`** le retire. Ici, `REVOKE DELETE ON produits` empêche l'administrateur de supprimer un produit : il le retire de la vente.
 - **`SQL SECURITY DEFINER`** (valeur par défaut) : une procédure s'exécute avec les droits de son créateur. On peut donc autoriser `CALL` sans donner accès aux tables.
 
 ⚠️ Les mots de passe écrits dans ce script sont ceux du **développement**. Sur le serveur ils sont différents. Ne pas rejouer ce script sur le serveur : il les remettrait à ces valeurs.
 
+## Sécurité renforcée : pièces, audit, blocage, index
+
+Quatre tables techniques s'ajoutent aux huit tables métier :
+
+| Table | Rôle |
+|---|---|
+| `justificatifs` | pièces des fournisseurs (Kbis, identité), PDF/PNG/JPEG de 2 Mo au plus, empreinte SHA-256 calculée par la base |
+| `notifications` | file des e-mails de relance (`a_envoyer`, `envoyee`, `echec`, 3 essais) |
+| `journal_audit` | trace des actions sensibles, remplie par 4 triggers et par les procédures |
+| `tentatives_connexion` | échecs de connexion par e-mail ; 5 échecs bloquent 15 minutes |
+
+La fonction `piecesManquantes` dit ce qu'il manque à un dossier ; `deciderFournisseur` refuse d'approuver un dossier incomplet. Détail, mesures et sauvegarde hors serveur : [docs/12_securite_procedures_et_sauvegarde.md](../docs/12_securite_procedures_et_sauvegarde.md).
+
+## migrations/ : mettre à niveau une base existante
+
+`migrations/001_securite_justificatifs.sh` ajoute tout ce qui précède à une base déjà installée, sans toucher aux données : sauvegarde préalable, tables et index, routines, triggers, vues, droits. Relancé, il répond « Déjà migrée ». Contrairement à `07_roles_grants.sql`, il ne remet pas les mots de passe de développement.
+
 ## 08_seed.sql : les données de démonstration
 
 - 10 catégories et 100 produits.
 - 1 administrateur, 3 clients, 2 fournisseurs : « Atelier Nadia » (approuvée, 3 produits) et « Hugo Sport » (en attente). Les mots de passe de démonstration sont indiqués dans le [README du projet](../README.md) et en tête du script.
+- 3 pièces justificatives : « Atelier Nadia » a un dossier complet, « Hugo Sport » n'a que le Kbis (il sera relancé).
 - 4 commandes passées **avec les procédures**, ce qui teste aussi les triggers : une payée, une expédiée, une annulée, une livrée.
 
 ## tests/ : vérifier que tout fonctionne

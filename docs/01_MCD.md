@@ -36,6 +36,10 @@ Les règles de gestion décrivent le fonctionnement de la boutique. Elles justif
 - **RG21**. Seul un fournisseur **approuvé** ajoute des produits, et il ne voit et ne modifie que les siens.
 - **RG22**. Le produit d'un fournisseur n'est en vente qu'après **validation** par l'administrateur. Changer sa fiche ou son prix le renvoie en validation ; changer son stock, non.
 - **RG23**. Le refus d'un produit doit être **motivé**.
+- **RG24**. Un fournisseur ne peut être **approuvé** que si son dossier est complet : un **Kbis** et une **pièce d'identité** (PDF, PNG ou JPEG, 2 Mo au plus), un seul exemplaire de chaque type.
+- **RG25**. Un fournisseur dont le dossier est incomplet est **relancé par e-mail**, au plus une fois par délai fixé.
+- **RG26**. Les actions sensibles (prix, décisions, statuts, comptes, consultation d'une pièce) sont inscrites au **journal d'audit**, que personne ne peut modifier depuis l'application.
+- **RG27**. Après **5 échecs** de connexion sur un même e-mail, la connexion est bloquée **15 minutes**.
 
 ## 2. Diagramme
 

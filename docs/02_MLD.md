@@ -11,7 +11,7 @@
 | Une association **(x,n)-(x,n)** devient une **table**, dont la clé primaire réunit les deux clés étrangères et qui porte les attributs de l'association. | CONTENIR devient **details_commandes** (`quantite`, `prix_unitaire`). |
 | Une association **(0,1)-(1,1)** ou **(1,1)-(1,1)** : clé étrangère du côté **(1,1)**, avec une contrainte **UNIQUE**. | RÉGLER : `paiements.id_commande`. SUIVRE : `livraisons.id_commande`. |
 
-On obtient **8 tables**.
+On obtient **8 tables** métier. Quatre tables techniques s'y ajoutent pour la sécurité (`justificatifs`, `notifications`, `journal_audit`, `tentatives_connexion`) : voir [12_securite_procedures_et_sauvegarde.md](12_securite_procedures_et_sauvegarde.md).
 
 ## 2. Schéma relationnel
 

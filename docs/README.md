@@ -4,8 +4,8 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 
 | Document | Contenu |
 |---|---|
-| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG23), MCD Merise, cardinalités |
-| [02_MLD.md](02_MLD.md) | Passage au modèle relationnel, 8 tables, clés étrangères, normalisation |
+| [01_MCD.md](01_MCD.md) | Règles de gestion (RG1 à RG27), MCD Merise, cardinalités |
+| [02_MLD.md](02_MLD.md) | Passage au modèle relationnel, 8 tables métier (+ 4 techniques), clés étrangères, normalisation |
 | [03_dictionnaire_donnees.md](03_dictionnaire_donnees.md) | Colonnes, vues, procédures, triggers et droits |
 | [04_UML.md](04_UML.md) | Cas d'utilisation, classes, états d'une commande |
 | [05_diagrammes_sequence.md](05_diagrammes_sequence.md) | Les principaux échanges entre le site et la base |
@@ -15,6 +15,7 @@ Répartition du travail entre Christian (front) et Ernest (back) : [REPARTITION.
 | [09_tests.md](09_tests.md) | Cas de test, résultats et captures |
 | [10_deploiement.md](10_deploiement.md) | Mise en ligne sur le serveur et vérifications |
 | [11_fournisseurs.md](11_fournisseurs.md) | Rôle fournisseur : parcours, base, sécurité |
+| [12_securite_procedures_et_sauvegarde.md](12_securite_procedures_et_sauvegarde.md) | Pièces justificatives, relance par curseur, journal d'audit, blocage des connexions, index, sauvegarde chiffrée sur GitHub |
 | [Logique_conception_BDD.docx](Logique_conception_BDD.docx) | La logique de conception expliquée pas à pas |
 | [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx) | Fiche de chaque fonction, procédure et trigger |
 

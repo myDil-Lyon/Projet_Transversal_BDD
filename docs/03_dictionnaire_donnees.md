@@ -4,7 +4,7 @@
 
 **Légende :** **PK** clé primaire, **FK** clé étrangère, **UK** unique, **NN** NOT NULL, **AI** AUTO_INCREMENT, **DEF** valeur par défaut, **CK** contrainte CHECK.
 
-## 1. Les 8 tables
+## 1. Les 12 tables (8 métier, puis 4 techniques en fin de section)
 
 ### `utilisateurs`
 
@@ -103,7 +103,7 @@
 | date_expedition | DATETIME | | |
 | date_livraison | DATETIME | | |
 
-## 2. Les 6 vues
+## 2. Les 8 vues
 
 | Vue | Contenu | Qui la lit |
 |---|---|---|
@@ -112,7 +112,9 @@
 | `v_commandes` | Commandes avec nom du client, adresse et suivi (livraison « annulee » si la commande l'est) | admin (et `mesCommandes`, `exporterCommandesCSV`) |
 | `v_details_commandes` | Lignes avec nom du produit, prix payé et sous-total | admin (et `detailCommande`, export) |
 | `v_paiements_securises` | Paiements **masqués** : ni jeton, ni titulaire, carte réduite à `**** **** **** 4242` | admin |
-| `v_fournisseurs` | Boutiques avec leur contact et leur statut, sans mot de passe ni jeton | admin |
+| `v_fournisseurs` | Boutiques avec leur contact, leur statut et les pièces manquantes, sans mot de passe ni jeton | admin |
+| `v_justificatifs` | Pièces des fournisseurs (type, nom, taille, empreinte), **sans le contenu** | admin |
+| `v_journal_audit` | Journal d'audit en lecture seule | admin |
 
 ## 3. Fonction, procédures et curseurs
 
@@ -145,13 +147,17 @@
 
 Le détail de chaque routine (paramètres, erreurs, droits) est dans [Dictionnaire_fonctions.docx](Dictionnaire_fonctions.docx).
 
-## 4. Les 3 triggers
+## 4. Les 7 triggers
 
 | Trigger | Moment | Rôle |
 |---|---|---|
 | `trg_details_before_insert` | avant l'ajout d'une ligne | Vérifie que le produit est en vente, validé, et que le stock suffit (ligne verrouillée), puis recopie le prix |
 | `trg_details_after_insert` | après l'ajout d'une ligne | **Met à jour le stock** et le montant de la commande |
 | `trg_commandes_after_update` | après une modification de commande | Si elle est annulée : remet le stock et marque le paiement remboursé |
+| `trg_produits_audit` | après modification d'un produit | Journalise prix, activation et validation |
+| `trg_fournisseurs_audit` | après modification d'un fournisseur | Journalise la décision (approuvé, refusé) |
+| `trg_commandes_audit` | après modification de commande | Journalise le changement de statut |
+| `trg_utilisateurs_audit` | après modification d'un compte | Journalise rôle, activation et changement de mot de passe (jamais sa valeur) |
 
 ## 5. Rôles et droits
 
@@ -161,3 +167,17 @@ Le détail de chaque routine (paramètres, erreurs, droits) est dans [Dictionnai
 | `role_admin` | `app_admin` | Lire, ajouter, modifier les produits ; lire les catégories et les vues ; exécuter 9 procédures | Supprimer un produit (`REVOKE`), lire les comptes et les paiements bruts, modifier une commande à la main |
 | `role_fournisseur` | `app_fournisseur` | Lire `v_categories` ; exécuter 5 procédures sur sa boutique | Lire une table, voir les produits des autres, valider un produit |
 | `role_backup` | `ecommerce_backup` | Lire la base pour `mysqldump` | Écrire |
+| `role_notifications` | `app_notifications` | Exécuter `relancerDossiersIncomplets`, `notificationsAEnvoyer`, `marquerNotification` | Tout le reste ; n'est jamais utilisé par le site web |
+
+Le rôle fournisseur exécute en plus `deposerJustificatif` et `mesJustificatifs` ; l'administrateur lit `v_justificatifs` et `v_journal_audit` et exécute `lireJustificatif` ; le rôle client exécute `enregistrerEchecConnexion` et `reinitialiserEchecsConnexion`.
+
+## 6. Les 4 tables techniques
+
+| Table | Colonnes principales | Rôle |
+|---|---|---|
+| `justificatifs` | id_fournisseur, type (`kbis`, `identite`), nom_fichier, type_mime, taille (1 à 2 097 152), empreinte SHA-256, contenu (`MEDIUMBLOB`), date_depot ; unique (fournisseur, type) | Pièces des fournisseurs |
+| `notifications` | id_utilisateur, type, sujet, corps, statut, tentatives, date_envoi | File d'attente des e-mails de relance |
+| `journal_audit` | date_evenement, compte (`USER()`), action, cible, id_cible, details | Trace des actions sensibles |
+| `tentatives_connexion` | email (clé), nb_echecs, dernier_echec, bloque_jusqu | Blocage après 5 échecs |
+
+À cela s'ajoutent la colonne `fournisseurs.derniere_relance` et les index `idx_commandes_statut`, `idx_produits_vente` et `idx_fournisseurs_statut`. Les routines correspondantes sont décrites dans [12_securite_procedures_et_sauvegarde.md](12_securite_procedures_et_sauvegarde.md).

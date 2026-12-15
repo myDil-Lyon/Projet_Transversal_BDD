@@ -47,7 +47,7 @@ Crée la base `ecommerce` en `utf8mb4` (accents et symboles), avec une collation
 
 ### [01_schema.sql](../database/01_schema.sql)
 
-Crée les **8 tables** et leurs contraintes.
+Crée les **12 tables** (8 métier et 4 techniques : pièces justificatives, notifications, journal d'audit, tentatives de connexion) et leurs contraintes.
 
 | Table | À retenir |
 |---|---|
