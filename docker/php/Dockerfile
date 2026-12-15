@@ -8,3 +8,7 @@ RUN docker-php-ext-install pdo_mysql \
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
  && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf
+
+# Cache du code PHP : les fichiers ne sont revérifiés que toutes les 10 secondes
+# (lire le dossier du projet est lent sous Windows : une vérification à chaque requête provoque des à-coups).
+RUN printf 'opcache.revalidate_freq=10\n' > /usr/local/etc/php/conf.d/zz-opcache.ini

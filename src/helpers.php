@@ -25,6 +25,13 @@ function date_fr(DateTimeInterface|string|null $date, bool $heure = false): stri
     return $d->format($heure ? 'd/m/Y à H\hi' : 'd/m/Y');
 }
 
+/** Adresse d'un fichier de public/ avec sa date de modification : le navigateur le garde en cache jusqu'à sa modification. */
+function asset(string $chemin): string
+{
+    $fichier = dirname(__DIR__) . '/public' . $chemin;
+    return $chemin . (is_file($fichier) ? '?v=' . filemtime($fichier) : '');
+}
+
 /** Champ caché du jeton CSRF, à mettre dans chaque formulaire POST. */
 function champ_csrf(): string
 {

@@ -5,6 +5,14 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
 
+# Cache des fichiers statiques : une semaine. Les pages PHP donnent à CSS et JS une adresse
+# versionnée (?v=date de modification), donc une modification est prise en compte tout de suite.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|svg|jpg|jpeg|png|webp)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+
 # En-têtes de sécurité
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
