@@ -15,7 +15,7 @@
 
   <header class="entete">
     <div class="conteneur entete__barre">
-      <a class="logo" href="/">Comptoir</a>
+      <a class="logo" href="/" aria-label="Comptoir, accueil"><img src="<?= asset('/img/logo.svg') ?>" alt="Comptoir" width="156" height="40"></a>
 
       <nav class="entete__nav" aria-label="Navigation principale">
         <a href="/">Catalogue</a>
@@ -47,7 +47,7 @@
   <footer class="pied">
     <div class="conteneur pied__colonnes">
       <div>
-        <p class="pied__marque">Comptoir</p>
+        <p class="pied__marque"><img src="<?= asset('/img/logo.svg') ?>" alt="Comptoir" width="117" height="30"></p>
         <p>Système de gestion des commandes en ligne.</p>
       </div>
       <nav aria-labelledby="pied-boutique">

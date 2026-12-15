@@ -65,7 +65,8 @@ input[type="search"], select {
 /* En-tête et pied */
 .entete { background: linear-gradient(90deg, var(--nuit), var(--accent-fonce) 55%, var(--accent)); color: #fff; box-shadow: var(--ombre); }
 .entete__barre { display: flex; align-items: center; justify-content: space-between; height: 66px; }
-.logo { font-size: 1.45rem; font-weight: bold; color: #fff; text-decoration: none; letter-spacing: .5px; }
+.logo { display: inline-flex; align-items: center; text-decoration: none; }
+.logo img, .pied__marque img { display: block; }
 .entete__nav { display: flex; align-items: center; gap: 22px; }
 .entete__nav a { color: #fff; text-decoration: none; }
 .entete__nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
