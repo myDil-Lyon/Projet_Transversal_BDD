@@ -1,0 +1,44 @@
+# Sauvegarde quotidienne de la base, conservée par GitHub (hors du serveur et hors de l'ordinateur de l'équipe).
+# Principe et restauration : docs/12_sauvegarde_github.md
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    - cron: "30 3 * * *"      # 3 h 30 UTC, une fois la sauvegarde locale de 2 h terminée
+  workflow_dispatch:          # lancement manuel depuis l'onglet Actions
+
+permissions:
+  contents: read              # le workflow ne peut rien modifier dans le dépôt
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/sauvegarde_github.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Installer la bibliothèque de chiffrement
+        run: python -m pip install --disable-pip-version-check "cryptography==46.0.3"
+      - name: Récupérer, vérifier et chiffrer la sauvegarde
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: python scripts/sauvegarde_github.py sauvegarder --sortie comptoir.sql.gz.enc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sauvegarde-${{ github.run_number }}
+          path: comptoir.sql.gz.enc
+          retention-days: 90
+          if-no-files-found: error
