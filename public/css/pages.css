@@ -57,6 +57,11 @@ a.bouton { text-decoration: none; }
 .tableau tfoot th { border-bottom: 0; }
 .tableau .nombre { text-align: right; white-space: nowrap; }
 .tableau form { margin: 0; }
+.tableau--articles td { vertical-align: middle; }
+.article { display: flex; align-items: center; gap: 12px; }
+.article__vignette { flex: none; width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--trait); border-radius: 6px; background: #fff; }
+.article__vignette--vide { display: grid; place-items: center; color: var(--gris); background: var(--fond-gris); }
+.article__vignette--vide .icone { width: 24px; height: 24px; }
 .ligne-inactive td { color: #999; }
 
 /* Statuts */

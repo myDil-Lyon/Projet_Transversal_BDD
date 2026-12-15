@@ -1,4 +1,5 @@
-<?php /** @var App\Models\Commande $commande */ ?>
+<?php /** @var App\Models\Commande $commande */
+require_once dirname(__DIR__) . '/partials/icones.php'; ?>
 <h1>Paiement de la commande n° <?= $commande->id() ?></h1>
 <ol class="etapes" aria-label="Étapes de la commande">
   <li>Panier et livraison</li><li class="etapes__active">Paiement</li><li>Suivi</li>
@@ -7,10 +8,18 @@
 <div class="grille-commande">
   <section class="carte">
     <h2>Récapitulatif</h2>
-    <table class="tableau">
+    <table class="tableau tableau--articles">
       <tbody>
-        <?php foreach ($lignes as $l): ?>
-          <tr><td><?= e($l->produit()) ?> × <?= $l->quantite() ?></td><td class="nombre"><?= euros($l->sousTotal()) ?></td></tr>
+        <?php foreach ($lignes as $l):
+          $photo = image_produit(['id_produit' => $l->idProduit(), 'image_url' => isset($enVente[$l->idProduit()]) ? $enVente[$l->idProduit()]->imageUrl() : null]); ?>
+          <tr>
+            <td class="article">
+              <?php if ($photo): ?><img class="article__vignette" src="<?= e($photo) ?>" alt="" width="48" height="48" loading="lazy">
+              <?php else: ?><span class="article__vignette article__vignette--vide"><?= icone(style_categorie(0)['icone'], 'icone') ?></span><?php endif; ?>
+              <span><?= e($l->produit()) ?> × <?= $l->quantite() ?></span>
+            </td>
+            <td class="nombre"><?= euros($l->sousTotal()) ?></td>
+          </tr>
         <?php endforeach; ?>
       </tbody>
       <tfoot><tr><th>Total</th><th class="nombre"><?= euros($commande->montantTotal()) ?></th></tr></tfoot>
