@@ -28,6 +28,8 @@ $r->post('/devenir-fournisseur',  [FournisseurController::class, 'inscrire']);
 $r->get('/invitation',            [FournisseurController::class, 'invitation']);
 $r->post('/invitation',           [FournisseurController::class, 'activer']);
 $r->get('/fournisseur',                   [FournisseurController::class, 'produits']);
+$r->get('/fournisseur/dossier',            [FournisseurController::class, 'dossier']);
+$r->post('/fournisseur/dossier',           [FournisseurController::class, 'deposerPieces']);
 $r->get('/fournisseur/produits/nouveau',  [FournisseurController::class, 'nouveau']);
 $r->post('/fournisseur/produits',         [FournisseurController::class, 'creer']);
 $r->get('/fournisseur/produits/{id}',     [FournisseurController::class, 'fiche']);
@@ -75,5 +77,7 @@ $r->get('/admin/fournisseurs',                  [Admin\FournisseurController::cl
 $r->post('/admin/fournisseurs',                 [Admin\FournisseurController::class, 'inviter']);
 $r->post('/admin/fournisseurs/{id}/decision',   [Admin\FournisseurController::class, 'decider']);
 $r->post('/admin/fournisseurs/{id}/relance',    [Admin\FournisseurController::class, 'relancer']);
+$r->get('/admin/justificatifs/{id}',            [Admin\JustificatifController::class, 'afficherPiece']);
+$r->get('/admin/journal',                       [Admin\JournalController::class, 'index']);
 
 $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

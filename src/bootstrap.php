@@ -25,12 +25,15 @@ if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
     $_SERVER['HTTPS'] = 'on';   // le cookie de session devient « secure »
 }
 
-App\Core\Session::demarrer();
+// Les scripts en ligne de commande (relances) n'ont ni session ni page d'erreur
+if (PHP_SAPI !== 'cli') {
+    App\Core\Session::demarrer();
+}
 
 // Erreurs non rattrapées : page propre pour l'utilisateur, détail en dev seulement
 set_exception_handler(function (Throwable $e) use ($enDev): void {
     error_log((string) $e);
-    if (headers_sent()) {
+    if (PHP_SAPI === 'cli' || headers_sent()) {
         return;
     }
     $metier = $e instanceof App\Core\ErreurMetier;

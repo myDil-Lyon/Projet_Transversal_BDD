@@ -12,6 +12,7 @@ use PDOStatement;
  *   - 'client' : compte app_client (vues du catalogue + procédures autorisées)
  *   - 'admin'  : compte app_admin  (back-office)
  *   - 'fournisseur' : compte app_fournisseur (ses produits, par procédures)
+ *   - 'notifications' : compte app_notifications (script d'envoi des relances, jamais le site web)
  * Le principe du moindre privilège est donc appliqué jusque dans MySQL.
  *
  * Toutes les requêtes sont préparées : aucune valeur n'est concaténée.
@@ -22,6 +23,7 @@ final class Database
     public const CLIENT = 'client';
     public const ADMIN  = 'admin';
     public const FOURNISSEUR = 'fournisseur';
+    public const NOTIFICATIONS = 'notifications';
 
     /** @var array<string, PDO> */
     private static array $connexions = [];

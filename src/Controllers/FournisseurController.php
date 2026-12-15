@@ -9,6 +9,8 @@ use App\Core\ErreurMetier;
 use App\Core\Session;
 use App\Models\Categorie;
 use App\Models\Fournisseur;
+use App\Models\Justificatif;
+use App\Models\TypeJustificatif;
 use App\Models\Produit;
 
 /** Inscription et invitation des fournisseurs, puis gestion de leurs produits. */
@@ -59,7 +61,44 @@ final class FournisseurController extends Controller
             'titre'    => 'Ma boutique',
             'boutique' => $boutique,
             'produits' => Produit::deFournisseur($id),
+            'manquants' => Justificatif::manquants(Justificatif::deFournisseur($id)),
         ]);
+    }
+
+    /** Dossier : les pièces justificatives déposées et celles qui manquent. */
+    public function dossier(): void
+    {
+        $id = $this->exigerFournisseur();
+        $pieces = Justificatif::deFournisseur($id);
+        $this->afficher('fournisseur/dossier', [
+            'titre' => 'Mon dossier', 'boutique' => Fournisseur::maBoutique($id),
+            'pieces' => $pieces, 'manquants' => Justificatif::manquants($pieces),
+        ]);
+    }
+
+    public function deposerPieces(): void
+    {
+        // un envoi plus gros que post_max_size arrive entièrement vide
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            Session::flash('erreur', 'Les fichiers sont trop volumineux (2 Mo au plus par pièce).');
+            $this->rediriger('/fournisseur/dossier');
+        }
+        $this->verifierCsrf();
+        $id = $this->exigerFournisseur();
+        $this->tenter(function () use ($id) {
+            $envoyes = 0;
+            foreach (TypeJustificatif::cases() as $type) {
+                $fichier = $_FILES['piece_' . $type->value] ?? null;
+                if (!is_array($fichier) || ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                Justificatif::deposer($id, $type, $fichier);
+                $envoyes++;
+            }
+            if ($envoyes === 0) {
+                throw new ErreurMetier('Choisissez au moins un fichier');
+            }
+        }, 'Pièces enregistrées.', '/fournisseur/dossier', '/fournisseur/dossier');
     }
 
     public function nouveau(): void

@@ -40,8 +40,11 @@ final class Utilisateur extends Entite
         // même temps de calcul, que le compte existe ou non
         $hash = $ligne['mot_de_passe_hash'] ?? '$2y$12$NYS1d0Rxvx1sAQZ8BsgALO10i79EXTmoaWNDh6VaEu2pCySzv3T06';
         if (!password_verify($motDePasse, $hash) || $ligne === null) {
+            // 5 échecs de suite sur un même e-mail bloquent la connexion 15 minutes (règle dans la base)
+            Database::appeler('enregistrerEchecConnexion', [$email]);
             return null;
         }
+        Database::appeler('reinitialiserEchecsConnexion', [$email]);
         unset($ligne['mot_de_passe_hash']);
         return new self($ligne);
     }

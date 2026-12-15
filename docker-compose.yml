@@ -29,6 +29,8 @@ services:
       # valeurs par défaut du développement (remplaçables dans .env)
       DB_FOURNISSEUR_USER: ${DB_FOURNISSEUR_USER:-app_fournisseur}
       DB_FOURNISSEUR_PASSWORD: ${DB_FOURNISSEUR_PASSWORD:-fournisseur_dev_password}
+      DB_NOTIFICATIONS_USER: ${DB_NOTIFICATIONS_USER:-app_notifications}
+      DB_NOTIFICATIONS_PASSWORD: ${DB_NOTIFICATIONS_PASSWORD:-notifications_dev_password}
       APP_URL: ${APP_URL:-http://localhost:8080}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}

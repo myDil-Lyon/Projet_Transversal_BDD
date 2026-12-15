@@ -17,6 +17,8 @@ final class Fournisseur extends Entite
     public function statut(): string { return (string) $this->ligne['statut']; }
     public function invitationEnAttente(): bool { return (bool) ($this->ligne['invitation_en_attente'] ?? false); }
     public function dateDemande(): \DateTimeImmutable { return $this->date('date_demande'); }
+    /** Pièces encore à fournir (texte lisible), ou null si le dossier est complet. */
+    public function piecesManquantes(): ?string { return $this->ligne['pieces_manquantes'] ?? null; }
     public function approuve(): bool { return $this->statut() === 'approuve'; }
 
     // ------------------------------------------------------------ public

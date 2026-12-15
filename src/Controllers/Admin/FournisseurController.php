@@ -9,6 +9,7 @@ use App\Core\Courrier;
 use App\Core\ErreurMetier;
 use App\Core\Session;
 use App\Models\Fournisseur;
+use App\Models\Justificatif;
 
 /** L'administrateur invite des fournisseurs et approuve les demandes d'inscription. */
 final class FournisseurController extends Controller
@@ -16,7 +17,8 @@ final class FournisseurController extends Controller
     public function index(): void
     {
         $this->exigerAdmin();
-        $this->afficher('admin/fournisseurs', ['titre' => 'Fournisseurs', 'fournisseurs' => Fournisseur::tous()]);
+        $this->afficher('admin/fournisseurs', ['titre' => 'Fournisseurs', 'fournisseurs' => Fournisseur::tous(),
+            'pieces' => Justificatif::toutesParFournisseur()]);
     }
 
     public function inviter(): void
