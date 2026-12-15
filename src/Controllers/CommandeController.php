@@ -9,6 +9,7 @@ use App\Core\Session;
 use App\Models\Commande;
 use App\Models\MethodePaiement;
 use App\Models\Panier;
+use App\Models\Produit;
 use App\Models\StatutCommande;
 
 /** Tunnel de commande : panier → adresse → commande → paiement. */
@@ -91,12 +92,15 @@ final class CommandeController extends Controller
         if ($commande->statut() !== StatutCommande::EnAttente) {
             $this->rediriger("/mon-compte/commandes/{$id}");
         }
+        $lignes = $commande->lignesClient($idUtilisateur);
         $viderPanier = (bool) Session::get('panier_a_vider', false);
         Session::retirer('panier_a_vider');
         $this->afficher('commande/paiement', [
             'titre'       => 'Paiement',
             'commande'    => $commande,
-            'lignes'      => $commande->lignesClient($idUtilisateur),
+            'lignes'      => $lignes,
+            // photos des produits encore en vente (les autres n'ont pas de miniature)
+            'enVente'     => Produit::trouverPlusieurs(array_map(fn ($l) => $l->idProduit(), $lignes)),
             'methodes'    => MethodePaiement::cases(),
             'viderPanier' => $viderPanier,
         ]);
