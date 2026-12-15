@@ -7,8 +7,8 @@
   <meta name="description" content="Boutique en ligne : high-tech, maison, mode, sport, beauté et loisirs.">
   <title><?= e($titre ?? 'Boutique') ?> · Comptoir</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="<?= asset('/css/style.css') ?>">
+  <link rel="stylesheet" href="<?= asset('/css/pages.css') ?>">
 </head>
 <body>
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
@@ -100,6 +100,6 @@
 
   <div class="notification" role="status" aria-live="polite" data-notification></div>
 
-  <script src="/js/app.js" defer></script>
+  <script src="<?= asset('/js/app.js') ?>" defer></script>
 </body>
 </html>

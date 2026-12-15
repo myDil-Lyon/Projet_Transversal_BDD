@@ -49,5 +49,5 @@ require_once dirname(__DIR__) . '/partials/icones.php'; ?>
   </section>
 </div>
 <?php if ($viderPanier): ?>
-  <script src="/js/vider-panier.js" defer></script>
+  <script src="<?= asset('/js/vider-panier.js') ?>" defer></script>
 <?php endif; ?>
