@@ -152,6 +152,12 @@ INSERT INTO fournisseurs (id_utilisateur, nom_boutique, justification, statut) V
  (6, 'Hugo Sport',    'Je revends du matériel de sport, avec facture et SAV.', 'en_attente');
 UPDATE produits SET id_fournisseur = 5 WHERE id_produit IN (11, 12, 13);
 
+-- Pièces justificatives de démonstration (une image de 1 pixel, pas de vrais documents) :
+-- dossier complet pour Nadia ; Hugo n'a déposé que son Kbis, donc sera relancé par e-mail
+CALL deposerJustificatif(5, 'kbis',     'kbis_exemple.png',     'image/png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+CALL deposerJustificatif(5, 'identite', 'identite_exemple.png', 'image/png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+CALL deposerJustificatif(6, 'kbis',     'kbis_exemple.png',     'image/png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+
 -- ---------------------------------------------------------------------
 -- Commandes de démonstration, passées via les procédures
 -- (prix payé, stock et total sont gérés par les triggers)

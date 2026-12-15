@@ -131,4 +131,66 @@ BEGIN
   DROP TEMPORARY TABLE tmp_alertes;
 END$$
 
+-- ---------------------------------------------------------------------
+-- relancerDossiersIncomplets
+-- Parcourt avec un curseur les fournisseurs dont le dossier est incomplet
+-- (Kbis ou pièce d'identité manquant) et prépare un e-mail pour chacun.
+-- MySQL ne peut pas envoyer d'e-mail : le message est placé dans la table
+-- notifications, et le script scripts/relances.php l'envoie.
+--   p_delai_jours : pas de nouvelle relance avant ce nombre de jours depuis
+--                   l'inscription ou la dernière relance (0 = tout de suite)
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE relancerDossiersIncomplets(IN p_delai_jours INT)
+BEGIN
+  DECLARE v_fini      BOOLEAN DEFAULT FALSE;
+  DECLARE v_id        INT UNSIGNED;
+  DECLARE v_prenom    VARCHAR(100);
+  DECLARE v_boutique  VARCHAR(150);
+  DECLARE v_manque    VARCHAR(100);
+  DECLARE v_nb        INT DEFAULT 0;
+
+  DECLARE cur_dossiers CURSOR FOR
+    SELECT f.id_utilisateur, u.prenom, f.nom_boutique, piecesManquantes(f.id_utilisateur)
+      FROM fournisseurs f
+      JOIN utilisateurs u ON u.id_utilisateur = f.id_utilisateur
+     WHERE f.statut IN ('en_attente', 'approuve')
+       AND u.actif = TRUE
+       AND u.mot_de_passe_hash <> '!'          -- une invitation non suivie n'a pas encore de compte actif
+       AND piecesManquantes(f.id_utilisateur) IS NOT NULL
+       AND COALESCE(f.derniere_relance, f.date_demande) <= NOW() - INTERVAL p_delai_jours DAY;
+
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fini = TRUE;
+
+  IF p_delai_jours IS NULL OR p_delai_jours < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le délai doit être positif ou nul';
+  END IF;
+
+  OPEN cur_dossiers;
+
+  lecture: LOOP
+    FETCH cur_dossiers INTO v_id, v_prenom, v_boutique, v_manque;
+    IF v_fini THEN
+      LEAVE lecture;
+    END IF;
+
+    INSERT INTO notifications (id_utilisateur, type, sujet, corps)
+    VALUES (v_id, 'dossier_incomplet', 'Comptoir : votre dossier fournisseur est incomplet',
+            CONCAT('Bonjour ', v_prenom, ',\n\n',
+                   'Votre demande pour la boutique « ', v_boutique, ' » ne peut pas encore être examinée : ',
+                   'il manque ', v_manque, '.\n',
+                   'Déposez ces pièces (PDF, PNG ou JPEG, 2 Mo au plus) depuis votre espace fournisseur.\n'));
+
+    UPDATE fournisseurs SET derniere_relance = NOW() WHERE id_utilisateur = v_id;
+
+    INSERT INTO journal_audit (compte, action, cible, id_cible, details)
+    VALUES (USER(), 'relance_dossier', 'fournisseurs', v_id, CONCAT('Manque : ', v_manque));
+
+    SET v_nb = v_nb + 1;
+  END LOOP lecture;
+
+  CLOSE cur_dossiers;
+
+  SELECT v_nb AS relances_creees;
+END$$
+
 DELIMITER ;

@@ -52,3 +52,56 @@ CALL exporterCommandesCSV('2027-01-02', '2027-01-01');                 -- ERREUR
 
 -- vue masquée
 SELECT * FROM v_paiements_securises LIMIT 3;
+
+-- ---------------------------------------------------------------------
+-- Blocage des connexions : 5 échecs, puis refus pendant 15 minutes
+-- ---------------------------------------------------------------------
+CALL reinitialiserEchecsConnexion('essai.blocage@mail.test');
+CALL enregistrerEchecConnexion('essai.blocage@mail.test');
+CALL enregistrerEchecConnexion('Essai.Blocage@mail.test');            -- la casse ne change rien
+CALL enregistrerEchecConnexion('essai.blocage@mail.test');
+CALL enregistrerEchecConnexion('essai.blocage@mail.test');
+CALL obtenirUtilisateurParEmail('essai.blocage@mail.test');            -- encore autorisé (4 échecs)
+CALL enregistrerEchecConnexion('essai.blocage@mail.test');
+CALL obtenirUtilisateurParEmail('essai.blocage@mail.test');            -- ERREUR ATTENDUE : trop de tentatives
+SELECT nb_echecs, bloque_jusqu > NOW() AS bloque FROM tentatives_connexion WHERE email = 'essai.blocage@mail.test';
+CALL reinitialiserEchecsConnexion('essai.blocage@mail.test');          -- une connexion réussie remet à zéro
+CALL obtenirUtilisateurParEmail('essai.blocage@mail.test');            -- plus de blocage (aucun compte : 0 ligne)
+
+-- ---------------------------------------------------------------------
+-- Dossier fournisseur : pièces justificatives, décision, relance par curseur
+-- ---------------------------------------------------------------------
+SET @u = REPLACE(UUID(), '-', '');                                   -- nom unique : le test peut être relancé
+CALL inscrireFournisseur('Test', 'Dossier', CONCAT('dossier.', @u, '@mail.test'), 'x',
+                         CONCAT('Boutique essai ', @u), 'Une présentation assez longue pour le test.', @f);
+SELECT piecesManquantes(@f) AS manque_au_depart;                       -- les deux pièces
+CALL deciderFournisseur(@f, TRUE);                                     -- ERREUR ATTENDUE : dossier incomplet
+
+-- un PNG de 1 pixel, en base64
+SET @png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+CALL deposerJustificatif(@f, 'permis', 'x.png', 'image/png', @png);    -- ERREUR ATTENDUE : type de pièce inconnu
+CALL deposerJustificatif(@f, 'kbis', 'x.exe', 'application/x-msdownload', @png);   -- ERREUR ATTENDUE : format refusé
+CALL deposerJustificatif(@f, 'kbis', 'x.png', 'image/png', '');        -- ERREUR ATTENDUE : fichier vide
+CALL deposerJustificatif(@f, 'kbis', 'kbis.png', 'image/png', @png);
+SELECT piecesManquantes(@f) AS manque_apres_kbis;                      -- la pièce d'identité
+SELECT type, nom_fichier, taille, LEFT(empreinte, 16) AS empreinte FROM v_justificatifs WHERE id_fournisseur = @f;
+
+-- relance : une seule fois dans le délai
+CALL relancerDossiersIncomplets(3);                                    -- 0 : dossiers récents, rien à relancer
+CALL relancerDossiersIncomplets(0);                                    -- un message par dossier incomplet (ce fournisseur, Hugo)
+CALL relancerDossiersIncomplets(1);                                    -- 0 : ils viennent d'être relancés
+CALL notificationsAEnvoyer(10);
+CALL marquerNotification((SELECT MIN(id_notification) FROM notifications WHERE statut = 'a_envoyer'), TRUE);
+SELECT id_notification, statut, tentatives FROM notifications ORDER BY id_notification DESC LIMIT 3;
+CALL relancerDossiersIncomplets(-1);                                   -- ERREUR ATTENDUE : délai négatif
+
+CALL deposerJustificatif(@f, 'identite', 'identite.png', 'image/png', @png);
+SELECT piecesManquantes(@f) AS manque_apres_identite;                  -- NULL : dossier complet
+CALL deciderFournisseur(@f, TRUE);                                     -- accepté
+
+-- ---------------------------------------------------------------------
+-- Journal d'audit : alimenté par les triggers
+-- ---------------------------------------------------------------------
+UPDATE produits SET prix = prix + 1 WHERE id_produit = 2;
+UPDATE produits SET prix = prix - 1 WHERE id_produit = 2;
+SELECT date_evenement, compte, action, cible, id_cible, details FROM v_journal_audit ORDER BY id_audit DESC LIMIT 8;

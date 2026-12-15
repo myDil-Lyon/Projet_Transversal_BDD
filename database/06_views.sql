@@ -50,6 +50,17 @@ SELECT id_paiement, id_commande, montant, methode, statut, date_paiement,
 -- Fournisseurs vus par l'administrateur : ni mot de passe ni jeton
 CREATE OR REPLACE VIEW v_fournisseurs AS
 SELECT f.id_utilisateur, f.nom_boutique, u.prenom, u.nom, u.email, f.justification,
-       f.statut, f.date_demande, u.mot_de_passe_hash = '!' AS invitation_en_attente
+       f.statut, f.date_demande, u.mot_de_passe_hash = '!' AS invitation_en_attente,
+       piecesManquantes(f.id_utilisateur) AS pieces_manquantes
   FROM fournisseurs f
   JOIN utilisateurs u ON u.id_utilisateur = f.id_utilisateur;
+
+-- Pièces justificatives sans leur contenu : la liste seulement
+CREATE OR REPLACE VIEW v_justificatifs AS
+SELECT id_justificatif, id_fournisseur, type, nom_fichier, type_mime, taille, empreinte, date_depot
+  FROM justificatifs;
+
+-- Journal d'audit en lecture seule pour l'administrateur
+CREATE OR REPLACE VIEW v_journal_audit AS
+SELECT id_audit, date_evenement, compte, action, cible, id_cible, details
+  FROM journal_audit;

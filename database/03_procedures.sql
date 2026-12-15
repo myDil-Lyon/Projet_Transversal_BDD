@@ -258,9 +258,21 @@ BEGIN
   SET p_id_utilisateur = LAST_INSERT_ID();
 END$$
 
--- renvoie le compte et son hash : PHP compare avec password_verify
+-- renvoie le compte et son hash : PHP compare avec password_verify.
+-- Refuse de répondre tant que l'adresse est bloquée (5 échecs, 15 minutes).
 CREATE PROCEDURE obtenirUtilisateurParEmail(IN p_email VARCHAR(255))
 BEGIN
+  DECLARE v_minutes INT DEFAULT NULL;
+  DECLARE v_msg     VARCHAR(255);
+
+  SELECT CEIL(TIMESTAMPDIFF(SECOND, NOW(), bloque_jusqu) / 60) INTO v_minutes
+    FROM tentatives_connexion
+   WHERE email = LOWER(TRIM(p_email)) AND bloque_jusqu > NOW();
+  IF v_minutes IS NOT NULL THEN
+    SET v_msg = CONCAT('Trop de tentatives de connexion. Réessayez dans ', v_minutes, ' minute(s).');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+  END IF;
+
   SELECT id_utilisateur, nom, prenom, email, mot_de_passe_hash, role
     FROM utilisateurs
    WHERE email = LOWER(TRIM(p_email)) AND actif = TRUE;
@@ -431,8 +443,20 @@ BEGIN
   COMMIT;
 END$$
 
+-- Approuver exige un dossier complet (Kbis et pièce d'identité déposés)
 CREATE PROCEDURE deciderFournisseur(IN p_id_utilisateur INT UNSIGNED, IN p_approuve BOOLEAN)
 BEGIN
+  DECLARE v_manque VARCHAR(100);
+  DECLARE v_msg    VARCHAR(255);
+
+  IF p_approuve THEN
+    SET v_manque = piecesManquantes(p_id_utilisateur);
+    IF v_manque IS NOT NULL THEN
+      SET v_msg = CONCAT('Dossier incomplet : il manque ', v_manque);
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
+  END IF;
+
   UPDATE fournisseurs SET statut = IF(p_approuve, 'approuve', 'refuse')
    WHERE id_utilisateur = p_id_utilisateur AND statut = 'en_attente';
   IF ROW_COUNT() = 0 THEN
@@ -595,6 +619,136 @@ BEGIN
   -- reste telle que l'administrateur l'examine
   UPDATE fournisseurs SET nom_boutique = TRIM(p_boutique)
    WHERE id_utilisateur = p_id_fournisseur AND statut = 'approuve';
+END$$
+
+-- ---------------------------------------------------------------------
+-- Connexion : comptage des échecs. Au 5e échec, l'adresse est bloquée
+-- 15 minutes (le blocage est contrôlé par obtenirUtilisateurParEmail).
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE enregistrerEchecConnexion(IN p_email VARCHAR(255))
+BEGIN
+  DECLARE v_email  VARCHAR(255) DEFAULT LOWER(TRIM(p_email));
+  DECLARE v_echecs TINYINT UNSIGNED;
+
+  -- les traces de plus d'un jour sont effacées : la table ne grossit pas
+  DELETE FROM tentatives_connexion WHERE dernier_echec < NOW() - INTERVAL 1 DAY;
+
+  -- les affectations se lisent de gauche à droite : bloque_jusqu voit le nouveau nb_echecs
+  INSERT INTO tentatives_connexion (email, nb_echecs, dernier_echec)
+  VALUES (v_email, 1, NOW())
+  ON DUPLICATE KEY UPDATE
+    nb_echecs     = IF(dernier_echec < NOW() - INTERVAL 15 MINUTE, 1, LEAST(nb_echecs + 1, 250)),
+    dernier_echec = NOW(),
+    bloque_jusqu  = IF(nb_echecs >= 5, NOW() + INTERVAL 15 MINUTE, NULL);
+
+  SELECT nb_echecs INTO v_echecs FROM tentatives_connexion WHERE email = v_email;
+  IF v_echecs = 5 THEN
+    INSERT INTO journal_audit (compte, action, cible, details)
+    VALUES (USER(), 'connexion_bloquee', 'utilisateurs', CONCAT('5 échecs pour ', v_email));
+  END IF;
+END$$
+
+CREATE PROCEDURE reinitialiserEchecsConnexion(IN p_email VARCHAR(255))
+BEGIN
+  DELETE FROM tentatives_connexion WHERE email = LOWER(TRIM(p_email));
+END$$
+
+-- ---------------------------------------------------------------------
+-- Pièces justificatives. Le fichier arrive en base64 (texte sûr pour la
+-- connexion) ; la base le décode, mesure sa taille et calcule son empreinte
+-- elle-même : elle ne fait pas confiance aux valeurs envoyées par PHP.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE deposerJustificatif(
+  IN p_id_fournisseur INT UNSIGNED,
+  IN p_type           VARCHAR(20),
+  IN p_nom_fichier    VARCHAR(150),
+  IN p_type_mime      VARCHAR(50),
+  IN p_contenu_base64 MEDIUMTEXT
+)
+BEGIN
+  DECLARE v_contenu MEDIUMBLOB;
+  DECLARE v_taille  INT UNSIGNED;
+
+  IF NOT EXISTS (SELECT 1 FROM fournisseurs
+                  WHERE id_utilisateur = p_id_fournisseur AND statut <> 'refuse') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Boutique introuvable ou demande refusée';
+  END IF;
+
+  IF COALESCE(p_type, '') NOT IN ('kbis', 'identite') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Type de pièce inconnu';
+  END IF;
+
+  IF COALESCE(p_type_mime, '') NOT IN ('application/pdf', 'image/png', 'image/jpeg') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Format refusé : PDF, PNG ou JPEG seulement';
+  END IF;
+
+  IF TRIM(COALESCE(p_nom_fichier, '')) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le nom du fichier est obligatoire';
+  END IF;
+
+  SET v_contenu = FROM_BASE64(p_contenu_base64);
+  SET v_taille  = COALESCE(LENGTH(v_contenu), 0);
+  IF v_taille = 0 OR v_taille > 2097152 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Le fichier est vide ou dépasse 2 Mo';
+  END IF;
+
+  -- une seule pièce par type : un nouveau dépôt remplace l'ancien
+  INSERT INTO justificatifs (id_fournisseur, type, nom_fichier, type_mime, taille, empreinte, contenu)
+  VALUES (p_id_fournisseur, p_type, TRIM(p_nom_fichier), p_type_mime, v_taille, SHA2(v_contenu, 256), v_contenu)
+  AS nouveau
+  ON DUPLICATE KEY UPDATE
+    nom_fichier = nouveau.nom_fichier, type_mime = nouveau.type_mime, taille = nouveau.taille,
+    empreinte = nouveau.empreinte, contenu = nouveau.contenu, date_depot = NOW();
+END$$
+
+-- Le fournisseur voit la liste de ses pièces, jamais leur contenu
+CREATE PROCEDURE mesJustificatifs(IN p_id_fournisseur INT UNSIGNED)
+BEGIN
+  SELECT id_justificatif, type, nom_fichier, type_mime, taille, empreinte, date_depot
+    FROM justificatifs
+   WHERE id_fournisseur = p_id_fournisseur
+   ORDER BY type;
+END$$
+
+-- L'administrateur ouvre une pièce : la consultation est inscrite au journal
+CREATE PROCEDURE lireJustificatif(IN p_id_justificatif INT UNSIGNED)
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM justificatifs WHERE id_justificatif = p_id_justificatif) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pièce introuvable';
+  END IF;
+
+  INSERT INTO journal_audit (compte, action, cible, id_cible, details)
+  SELECT USER(), 'justificatif_consulte', 'justificatifs', id_justificatif,
+         CONCAT(type, ' du fournisseur n° ', id_fournisseur)
+    FROM justificatifs WHERE id_justificatif = p_id_justificatif;
+
+  SELECT nom_fichier, type_mime, contenu FROM justificatifs WHERE id_justificatif = p_id_justificatif;
+END$$
+
+-- ---------------------------------------------------------------------
+-- E-mails en attente : lus puis marqués par le script PHP d'envoi.
+-- Après 3 échecs, un message passe à « echec » et n'est plus retenté.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE notificationsAEnvoyer(IN p_limite INT)
+BEGIN
+  DECLARE v_limite INT DEFAULT LEAST(GREATEST(COALESCE(p_limite, 50), 1), 200);
+
+  SELECT n.id_notification, u.email, n.sujet, n.corps
+    FROM notifications n
+    JOIN utilisateurs u ON u.id_utilisateur = n.id_utilisateur
+   WHERE n.statut = 'a_envoyer' AND n.tentatives < 3
+   ORDER BY n.id_notification
+   LIMIT v_limite;
+END$$
+
+CREATE PROCEDURE marquerNotification(IN p_id_notification INT UNSIGNED, IN p_envoyee BOOLEAN)
+BEGIN
+  -- statut est affecté avant tentatives : il lit l'ancien nombre d'essais
+  UPDATE notifications
+     SET statut     = IF(p_envoyee, 'envoyee', IF(tentatives + 1 >= 3, 'echec', 'a_envoyer')),
+         tentatives = tentatives + 1,
+         date_envoi = IF(p_envoyee, NOW(), NULL)
+   WHERE id_notification = p_id_notification AND statut = 'a_envoyer';
 END$$
 
 DELIMITER ;
