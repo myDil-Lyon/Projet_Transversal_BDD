@@ -1,12 +1,18 @@
 <?php /** @var array{nom_boutique: string, statut: string}|null $boutique */ ?>
 <h1><?= e($boutique['nom_boutique'] ?? 'Ma boutique') ?></h1>
+<?php if ($manquants && ($boutique['statut'] ?? '') !== 'refuse'): ?>
+  <div class="alerte alerte--info">Votre dossier est incomplet : il manque
+    <?= e(implode(', ', array_map(fn ($t) => mb_strtolower($t->libelle()), $manquants))) ?>.
+    <a href="/fournisseur/dossier">Déposer mes pièces</a></div>
+<?php endif; ?>
 <?php if (($boutique['statut'] ?? '') === 'en_attente'): ?>
   <div class="alerte alerte--info">Votre demande est en attente de la décision d'un administrateur.
     Vous pourrez ajouter des produits dès que la boutique sera approuvée.</div>
 <?php elseif (($boutique['statut'] ?? '') !== 'approuve'): ?>
   <div class="alerte alerte--erreur">Votre demande n'a pas été retenue.</div>
 <?php else: ?>
-  <p><a class="bouton" href="/fournisseur/produits/nouveau">Nouveau produit</a></p>
+  <p><a class="bouton" href="/fournisseur/produits/nouveau">Nouveau produit</a>
+    <a class="bouton bouton--secondaire" href="/fournisseur/dossier">Mon dossier</a></p>
   <?php if (!$produits): ?>
     <p class="vide">Aucun produit pour le moment.</p>
   <?php else: ?>

@@ -3,7 +3,7 @@
 
 <?php if (!$fournisseurs): ?><p class="vide">Aucun fournisseur.</p><?php else: ?>
   <table class="tableau">
-    <thead><tr><th>Boutique</th><th>Contact</th><th>Statut</th><th>Action</th></tr></thead>
+    <thead><tr><th>Boutique</th><th>Contact</th><th>Statut</th><th>Dossier</th><th>Action</th></tr></thead>
     <tbody>
       <?php foreach ($fournisseurs as $f): ?>
         <tr>
@@ -12,6 +12,13 @@
           <td><?= e($f->nomComplet()) ?><br><span class="aide"><?= e($f->email()) ?></span></td>
           <td><span class="badge badge--<?= e($f->statut()) ?>"><?= e(match ($f->statut()) {
                 'en_attente' => 'À examiner', 'approuve' => 'Approuvé', default => 'Refusé' }) ?></span></td>
+          <td>
+            <?php foreach ($pieces[$f->id()] ?? [] as $p): ?>
+              <a href="/admin/justificatifs/<?= $p->id() ?>" target="_blank" rel="noopener"><?= e($p->type()->libelle()) ?></a><br>
+            <?php endforeach; ?>
+            <?php if ($f->piecesManquantes()): ?><span class="aide">Manque : <?= e($f->piecesManquantes()) ?></span>
+            <?php else: ?><span class="aide">Complet</span><?php endif; ?>
+          </td>
           <td>
             <?php if ($f->statut() === 'en_attente'): ?>
               <form method="post" action="/admin/fournisseurs/<?= $f->id() ?>/decision" class="actions-ligne">
