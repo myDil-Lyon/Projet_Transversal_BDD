@@ -132,6 +132,7 @@ function afficherPanier() {
     corps.innerHTML = `
       <div class="panier-vide">
         <p>Votre panier est vide.</p>
+        <a class="bouton" href="/">Découvrir le catalogue</a>
       </div>`;
     pied.hidden = true;
     return;

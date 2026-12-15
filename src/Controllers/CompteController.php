@@ -21,9 +21,21 @@ final class CompteController extends Controller
     public function commandes(): void
     {
         $idUtilisateur = $this->exigerConnexion();
+        $commandes = Commande::pourClient($idUtilisateur);
+        // articles de chaque commande (la procédure vérifie qu'elle appartient au client)
+        $articles = [];
+        $ids = [];
+        foreach ($commandes as $c) {
+            $articles[$c->id()] = $c->lignesClient($idUtilisateur);
+            foreach ($articles[$c->id()] as $l) {
+                $ids[] = $l->idProduit();
+            }
+        }
         $this->afficher('compte/commandes', [
             'titre'     => 'Mes commandes',
-            'commandes' => Commande::pourClient($idUtilisateur),
+            'commandes' => $commandes,
+            'articles'  => $articles,
+            'enVente'   => Produit::trouverPlusieurs(array_values(array_unique($ids))),
         ]);
     }
 

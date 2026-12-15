@@ -201,6 +201,8 @@ input[type="search"], select {
 .lien-retirer { border: 0; background: none; color: var(--rupture); font: inherit; font-size: .85rem; cursor: pointer; text-decoration: underline; }
 .panier-vide { padding: 30px 0; color: var(--gris); text-align: center; }
 .panier-vide .icone { display: none; }
+.panier-vide p { margin-bottom: 16px; }
+.panier-vide a.bouton { display: inline-block; text-decoration: none; }
 
 .notification {
   position: fixed; left: 50%; bottom: 20px; z-index: 60; transform: translateX(-50%);
